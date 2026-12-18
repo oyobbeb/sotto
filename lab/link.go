@@ -1,12 +1,15 @@
 package main
 
 import (
+	"embed"
 	"encoding/binary"
+	"encoding/json"
 	"fmt"
 	"math"
 	"math/rand/v2"
 	"net"
 	"runtime"
+	"strings"
 
 	"github.com/oyobbeb/sotto/relay"
 )
@@ -24,6 +27,26 @@ type Profile struct {
 	Stalls           float64 // stalls per second: the link holds everything, then lets it go at once
 	StallLo, StallHi float64
 	Loss             float64 // chance that a packet is lost, independent
+	At               float64 // ms of media time at which the next two happen
+	Stall, Longer    float64 // one stall of this many ms, and how much longer the way is for good from then on
+	Line             string  // a measured line from lines/: each packet takes what a real one took, in the order measured. Two names: both at once
+}
+
+// lines are round trips between one place in Korea and a public server in Seoul, in ms, 100 a second in sending order. null
+// is a packet that never came back. One person's way up plus the other's way down is one such round trip.
+//
+//go:embed lines
+var lines embed.FS
+
+func line(name string) (out []*float64) {
+	b, err := lines.ReadFile("lines/" + name + ".json")
+	if err == nil {
+		err = json.Unmarshal(b, &out)
+	}
+	if err != nil {
+		panic(err)
+	}
+	return out
 }
 
 const slotMs = 10 // the weather changes every 10 ms of media time
@@ -53,6 +76,17 @@ func (p Profile) Weather(seed uint64, seconds int) Weather {
 		w.extra[i] = d
 		w.lost[i] = r.Float64() < p.Loss
 	}
+	for k, name := range strings.Fields(p.Line) { // sent over all of them at once, the first copy counts
+		from, l := r.Float64(), line(name)
+		for i := range n {
+			took := l[(int(from*float64(len(l)))+i)%len(l)]
+			if took != nil && (k == 0 || w.lost[i] || *took < w.extra[i]) {
+				w.extra[i], w.lost[i] = *took, false
+			} else if k == 0 {
+				w.lost[i] = true
+			}
+		}
+	}
 	for t := 0.0; p.Stalls > 0; {
 		t += r.ExpFloat64() / p.Stalls * 1000
 		end := t + p.StallLo + r.Float64()*(p.StallHi-p.StallLo)
@@ -63,6 +97,9 @@ func (p Profile) Weather(seed uint64, seconds int) Weather {
 			w.extra[i] = math.Max(w.extra[i], end-float64(i*slotMs))
 		}
 		t = end
+	}
+	for i := int(p.At / slotMs); i < n && p.At > 0; i++ {
+		w.extra[i] = max(w.extra[i]+p.Longer, p.At+p.Stall-float64(i*slotMs))
 	}
 	return w
 }
