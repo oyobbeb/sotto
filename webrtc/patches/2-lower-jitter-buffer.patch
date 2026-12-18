@@ -1,0 +1,41 @@
+diff --git a/modules/audio_coding/neteq/decision_logic.cc b/modules/audio_coding/neteq/decision_logic.cc
+index 75a2cd7..952706c 100644
+--- a/modules/audio_coding/neteq/decision_logic.cc
++++ b/modules/audio_coding/neteq/decision_logic.cc
+@@ -34,7 +34,7 @@ constexpr int kPostponeDecodingLevel = 50;
+ constexpr int kTargetLevelWindowMs = 100;
+ // The granularity of delay adjustments (accelerate/preemptive expand) is 15ms,
+ // but round up since the clock has a granularity of 10ms.
+-constexpr int kDelayAdjustmentGranularityMs = 20;
++constexpr int kDelayAdjustmentGranularityMs = 5;
+ constexpr int kPacketHistorySizeMs = 2000;
+ constexpr size_t kCngTimeoutMs = 1000;
+ 
+diff --git a/modules/audio_coding/neteq/delay_manager.cc b/modules/audio_coding/neteq/delay_manager.cc
+index e1f6e97..ffb8cd9 100644
+--- a/modules/audio_coding/neteq/delay_manager.cc
++++ b/modules/audio_coding/neteq/delay_manager.cc
+@@ -24,7 +24,7 @@
+ namespace webrtc {
+ namespace {
+ 
+-constexpr int kStartDelayMs = 80;
++constexpr int kStartDelayMs = 20;
+ 
+ std::unique_ptr<ReorderOptimizer> MaybeCreateReorderOptimizer(
+     const DelayManager::Config& config) {
+diff --git a/modules/audio_coding/neteq/underrun_optimizer.cc b/modules/audio_coding/neteq/underrun_optimizer.cc
+index dcee8e1..95c6064 100644
+--- a/modules/audio_coding/neteq/underrun_optimizer.cc
++++ b/modules/audio_coding/neteq/underrun_optimizer.cc
+@@ -19,8 +19,8 @@ namespace webrtc {
+ 
+ namespace {
+ 
+-constexpr int kDelayBuckets = 100;
+-constexpr int kBucketSizeMs = 20;
++constexpr int kDelayBuckets = 400;
++constexpr int kBucketSizeMs = 5;
+ 
+ }  // namespace
+ 
