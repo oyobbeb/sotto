@@ -75,6 +75,7 @@ type Packet struct {
 	In, Out int64 // ns
 	Due     int64 // when it should have gone out
 	Lost    bool
+	Padding bool // no sound in it: WebRTC fills up its bandwidth tests with these
 }
 
 // Link delays and drops packets in one direction. It keeps them in order, as one flow over one radio link does.
@@ -84,29 +85,28 @@ type Link struct {
 	queue   chan queued
 	last    int64
 	first   *uint32
-	Log     []Packet // written by accept and deliver, read after the call has ended
+	Log     []*Packet // written by accept and deliver, read after the call has ended
 }
 
 type queued struct {
 	data []byte
 	due  int64
-	log  int // index in Log, -1 when not media
+	log  *Packet // nil when not media
 }
 
 func NewLink(p Profile, seed uint64, seconds int) *Link {
-	return &Link{profile: p, weather: p.Weather(seed, seconds), queue: make(chan queued, 4096),
-		Log: make([]Packet, 0, seconds*110)}
+	return &Link{profile: p, weather: p.Weather(seed, seconds), queue: make(chan queued, 1<<16)}
 }
 
 func (l *Link) accept(data []byte) {
 	now := nowNs()
-	q := queued{data: data, due: now + int64(l.profile.Base*1e6), log: -1}
+	q := queued{data: data, due: now + int64(l.profile.Base*1e6)}
 	if seq, ts, ok := rtpHeader(data); ok {
 		if l.first == nil {
 			l.first = &ts
 		}
 		slot := int(int32(ts-*l.first)) / (48 * slotMs)
-		k := Packet{Seq: seq, TS: ts, Size: len(data), In: now}
+		k := &Packet{Seq: seq, TS: ts, Size: len(data), In: now, Padding: data[0]&0x20 != 0}
 		if slot >= 0 && slot < len(l.weather.extra) {
 			q.due += int64(l.weather.extra[slot] * 1e6)
 			k.Lost = l.weather.lost[slot]
@@ -114,11 +114,8 @@ func (l *Link) accept(data []byte) {
 		q.due = max(q.due, l.last)
 		l.last = q.due
 		k.Due = q.due
-		if len(l.Log) == cap(l.Log) {
-			return
-		}
 		l.Log = append(l.Log, k)
-		q.log = len(l.Log) - 1
+		q.log = k
 		if k.Lost {
 			return
 		}
@@ -133,8 +130,8 @@ func (l *Link) deliver(send func([]byte)) {
 			waitUntil(q.due)
 		}
 		send(q.data)
-		if q.log >= 0 {
-			l.Log[q.log].Out = nowNs()
+		if q.log != nil {
+			q.log.Out = nowNs()
 		}
 	}
 }

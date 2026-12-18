@@ -150,12 +150,17 @@ func withRed(c Config) Config {
 
 // networks takes the settings that matter over every network.
 func networks() error {
-	_, err := sweep("networks", append(cross([]Config{
-		stock, cfg("10 ms", 10), lowDelay(false), lowDelay(true),
-	}, "ideal", "wired", "wifi", "5g", "lte", "lte-burst", "loss1", "loss3"),
-		cross([]Config{ // what protects against loss, and at what price
-			cfg("10 ms, no FEC", 10, "fmtp=minptime=10;useinbandfec=0"), withRed(cfg("10 ms", 10)), withRed(lowDelay(true)),
-		}, "lte-burst", "loss1", "loss3")...), 8, 26, 10)
+	_, err := sweep("networks", cross([]Config{stock, cfg("10 ms", 10), lowDelay(false), lowDelay(true)},
+		"ideal", "wired", "wifi", "5g", "lte", "lte-burst"), 8, 26, 10)
+	return err
+}
+
+// loss tries what protects against lost packets, and at what price.
+func loss() error {
+	_, err := sweep("loss", cross([]Config{
+		stock, cfg("10 ms", 10), cfg("10 ms, no FEC", 10, "fmtp=minptime=10;useinbandfec=0"), withRed(cfg("10 ms", 10)),
+		lowDelay(false), lowDelay(true), withRed(lowDelay(true)),
+	}, "loss1", "loss3"), 8, 26, 10)
 	return err
 }
 

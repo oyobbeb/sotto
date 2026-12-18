@@ -73,6 +73,7 @@ type Direction struct {
 	Target               float64 // NetEq's own target, ms
 	Kbps                 float64 // on the wire, with UDP and IP headers
 	Packets, Lost        int
+	Padding              int     // packets without sound
 	SendMax              float64 // longest send, ms: a big number means this Mac was busy, not WebRTC
 	LinkLate             float64 // worst lateness of the emulator, ms
 	DevLate              float64 // worst lateness of an audio tick, ms
@@ -145,7 +146,7 @@ func record() error {
 	if err := cmd.Run(); err != nil {
 		return err
 	}
-	var logs [2][]Packet
+	var logs [2][]*Packet
 	for i, l := range links {
 		if l != nil {
 			logs[i] = l.Log
@@ -259,7 +260,7 @@ func (d *Direction) split(c Call, m meta, mouth, ear sideMeta, i int, log []Pack
 	ioNs := float64(m.Io) * 1e9 / rate
 	var steps []float64 // what WebRTC really sends, which is not always what was asked for
 	for k := 1; k < len(log); k++ {
-		if log[k].Seq == log[k-1].Seq+1 {
+		if log[k].Seq == log[k-1].Seq+1 && log[k].TS != log[k-1].TS {
 			steps = append(steps, float64(log[k].TS-log[k-1].TS))
 		}
 	}
@@ -270,6 +271,9 @@ func (d *Direction) split(c Call, m meta, mouth, ear sideMeta, i int, log []Pack
 	offset := int64(math.MinInt64)
 	blocks := func(in int64) int64 { return int64(float64(in-capEpoch)/ioNs) + 1 }
 	for _, k := range log {
+		if k.Padding {
+			continue
+		}
 		offset = max(offset, int64(k.TS)+int64(p)-blocks(k.In)*m.Io)
 	}
 	var framing, send, net []float64
@@ -278,8 +282,12 @@ func (d *Direction) split(c Call, m meta, mouth, ear sideMeta, i int, log []Pack
 		if k.In < begin || k.In > end {
 			continue
 		}
-		d.Packets++
 		bytes += k.Size + 28
+		if k.Padding {
+			d.Padding++
+			continue
+		}
+		d.Packets++
 		if k.Lost {
 			d.Lost++
 			continue

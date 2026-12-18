@@ -1,5 +1,5 @@
 #!/bin/zsh
-# usage: ./run.sh ruler | quick | codec | settings | source | networks | processing | floor | full
+# usage: ./run.sh ruler | quick | codec | settings | source | networks | loss | processing | floor | full
 set -e
 cd ${0:A:h}
 mkdir -p bin results
@@ -11,6 +11,6 @@ go build -o bin/lab ./lab
 case "$1" in
   "") ;;
   codec|floor) bin/lab $1 | tee results/$1.md ;;
-  full) for step in ruler codec floor quick processing source networks settings; do $0 $step; done ;;
+  full) for step in ruler codec floor quick processing source networks loss settings; do $0 $step; done ;;
   *) bin/lab "$1" ;;
 esac
