@@ -1,0 +1,171 @@
+package main
+
+import (
+	"encoding/binary"
+	"math"
+	"math/rand/v2"
+	"net"
+	"runtime"
+
+	"github.com/oyobbeb/sotto/relay"
+)
+
+// Profile is one emulated path, mouth side to ear side. Every delay is one way, in milliseconds.
+type Profile struct {
+	Name             string
+	Source           string // where the numbers come from
+	Base             float64
+	Legs             int     // radio hops that each draw their own jitter
+	Exp              float64 // mean of an exponential wait, per leg
+	Slot             float64 // wait for the next radio slot, uniform in [0, Slot), per leg
+	RetxP            float64 // chance of one radio retransmission, per leg
+	Retx             float64 // what it costs
+	Stalls           float64 // stalls per second: the link holds everything, then lets it go at once
+	StallLo, StallHi float64
+	Loss             float64 // chance that a packet is lost, independent
+}
+
+const slotMs = 10 // the weather changes every 10 ms of media time
+
+// Weather is the profile played out for one seed: for each 10 ms of media time, how long a packet takes and whether
+// it arrives. It depends on media time only, so the same seed gives the same network whatever the frame length,
+// and whatever the scheduler did.
+type Weather struct {
+	extra []float64
+	lost  []bool
+}
+
+func (p Profile) Weather(seed uint64, seconds int) Weather {
+	r := rand.New(rand.NewPCG(seed, 1))
+	n := seconds * 1000 / slotMs
+	w := Weather{make([]float64, n), make([]bool, n)}
+	for i := range n {
+		d := 0.0
+		for range p.Legs {
+			// Every draw is taken even when unused, so profiles that share a seed share their dice.
+			e, s, h := r.ExpFloat64(), r.Float64(), r.Float64()
+			d += e*p.Exp + s*p.Slot
+			if h < p.RetxP {
+				d += p.Retx
+			}
+		}
+		w.extra[i] = d
+		w.lost[i] = r.Float64() < p.Loss
+	}
+	for t := 0.0; p.Stalls > 0; {
+		t += r.ExpFloat64() / p.Stalls * 1000
+		end := t + p.StallLo + r.Float64()*(p.StallHi-p.StallLo)
+		if int(end/slotMs) >= n {
+			break
+		}
+		for i := int(math.Ceil(t / slotMs)); float64(i*slotMs) < end; i++ {
+			w.extra[i] = math.Max(w.extra[i], end-float64(i*slotMs))
+		}
+		t = end
+	}
+	return w
+}
+
+// Packet is one media packet as the link saw it.
+type Packet struct {
+	Seq     uint16
+	TS      uint32
+	Size    int
+	In, Out int64 // ns
+	Read    int64 // when this process got to it
+	Due     int64 // when it should have gone out
+	Lost    bool
+}
+
+// Link delays and drops packets in one direction. It keeps them in order, as one flow over one radio link does.
+type Link struct {
+	profile Profile
+	weather Weather
+	queue   chan queued
+	last    int64
+	first   *uint32
+	Log     []Packet // written by accept and deliver, read after the call has ended
+}
+
+type queued struct {
+	data []byte
+	due  int64
+	log  int // index in Log, -1 when not media
+}
+
+func NewLink(p Profile, seed uint64, seconds int) *Link {
+	return &Link{profile: p, weather: p.Weather(seed, seconds), queue: make(chan queued, 4096),
+		Log: make([]Packet, 0, seconds*110)}
+}
+
+// accept takes a packet that the kernel got at time now.
+func (l *Link) accept(data []byte, now int64) {
+	q := queued{data: data, due: now + int64(l.profile.Base*1e6), log: -1}
+	if seq, ts, ok := rtpHeader(data); ok {
+		if l.first == nil {
+			l.first = &ts
+		}
+		slot := int(int32(ts-*l.first)) / (48 * slotMs)
+		k := Packet{Seq: seq, TS: ts, Size: len(data), In: now, Read: nowNs()}
+		if slot >= 0 && slot < len(l.weather.extra) {
+			q.due += int64(l.weather.extra[slot] * 1e6)
+			k.Lost = l.weather.lost[slot]
+		}
+		q.due = max(q.due, l.last)
+		l.last = q.due
+		k.Due = q.due
+		if len(l.Log) == cap(l.Log) {
+			return
+		}
+		l.Log = append(l.Log, k)
+		q.log = len(l.Log) - 1
+		if k.Lost {
+			return
+		}
+	}
+	l.queue <- q
+}
+
+func (l *Link) deliver(send func([]byte)) {
+	runtime.LockOSThread()
+	for q := range l.queue {
+		if q.due > nowNs() {
+			waitUntil(q.due)
+		}
+		send(q.data)
+		if q.log >= 0 {
+			l.Log[q.log].Out = nowNs()
+		}
+	}
+}
+
+// emulate runs the relay with a link in each direction.
+func emulate(links [2]*Link) (*relay.Relay, error) {
+	var conn [2]*net.UDPConn
+	var hook [2]relay.Hook
+	for i, l := range links {
+		c, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+		if err != nil {
+			return nil, err
+		}
+		stampArrivals(c)
+		conn[i] = c
+		started := false
+		hook[i] = func(packet, control []byte, send func([]byte)) {
+			if !started {
+				started = true
+				go l.deliver(send)
+			}
+			l.accept(append([]byte(nil), packet...), arrival(control))
+		}
+	}
+	return relay.Run(conn, hook), nil
+}
+
+// rtpHeader reads the fields SRTP leaves in the clear. ok is false for STUN, DTLS and RTCP, which share the port.
+func rtpHeader(p []byte) (seq uint16, ts uint32, ok bool) {
+	if len(p) < 12 || p[0]>>6 != 2 || (p[1]&0x7f >= 64 && p[1]&0x7f <= 95) {
+		return 0, 0, false
+	}
+	return binary.BigEndian.Uint16(p[2:]), binary.BigEndian.Uint32(p[4:]), true
+}
