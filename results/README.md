@@ -1,88 +1,131 @@
 # Results
 
-Measured on 2026-12-19 with WebRTC M150 on one Mac, over emulated networks. Delay is from one caller's microphone to the
-other's speaker, without the sound hardware of the phones. That part is not measured here.
+Measured on 2026-12-19 with WebRTC M150, built from source, on one Mac over emulated networks. Delay is from one caller's
+microphone to the other's speaker, without the sound hardware of the phones. That part is not measured here.
 
 ## How close is 50 ms?
 
-Mean delay in ms. In brackets, the range over single calls.
+Mean delay in ms, 16 measurements per cell. In brackets, the range over single calls.
 
-| Network, both callers | WebRTC as it comes | Best settings, stock library | Best settings, changed library | Left of 50 ms for the phones |
+| Network, both callers | WebRTC as it comes | Best settings from outside | Changed values | Own player | Own player, 5 ms packets | Left of 50 ms for the phones |
+|---|---|---|---|---|---|---|
+| Wired, 17 ms one way | 77 (69 to 87) | 54 (48 to 68) | 41 (34 to 50) | 36 (32 to 40) | **27** (27 to 29) | 23 |
+| Wi-Fi, measured line | 112 (106 to 117) | 81 (76 to 86) | 67 (60 to 71) | 44 (40 to 46) | **37** (36 to 39) | 13 |
+| 5G, partly guessed | 99 (91 to 106) | 81 (68 to 90) | 66 (62 to 71) | 59 (54 to 63) | **52** (51 to 54) | none, 2 over |
+| LTE, measured line | 173 (154 to 185) | 141 (125 to 148) | 123 (117 to 128) | 86 (82 to 91) | **79** (78 to 81) | none, 29 over |
+| LTE with stalls | 186 (168 to 209) | 153 (147 to 165) | 138 (128 to 152) | 87 (84 to 92) | **81** (79 to 83) | none, 31 over |
+| LTE while the phone also uploads | 423 (407 to 443) | 314 (299 to 339) | 307 (291 to 337) | 87 (83 to 91) | 81 (80 to 83), but the sound suffers | none, 31 over |
+| Wired, 1% of packets lost | 78 (60 to 90) | not run | 46 (37 to 52) | 36 (31 to 40) | **28** (27 to 29) | 22 |
+| Wired, 3% of packets lost | 85 (77 to 96) | not run | 47 (41 to 53) | 36 (31 to 41) | **28** (26 to 29) | 22 |
+
+- *Changed values* is WebRTC with a lower buffer and Opus in low-delay mode. *Own player* also replaces the jitter buffer.
+  Each step contains the ones before it. [webrtc/README.md](../webrtc/README.md) says what each one does.
+- The last step turns off WebRTC's own echo cancelling. Read [what that means](../webrtc/README.md) before using it.
+- 2.5 ms packets save 2 to 3 ms more, for 253 kbps instead of 142 and 400 packets a second.
+
+## Why LTE does not reach 50 ms
+
+Mean ms with the own player and 5 ms packets.
+
+| | Filling a packet | Opus look-ahead | Network | Waiting for late packets and the speaker | Total |
+|---|---|---|---|---|---|
+| Wired | 5.0 | 2.5 | 17.3 | 2.6 | 27.5 |
+| Wi-Fi | 5.0 | 2.5 | 21.3 | 7.8 | 37.3 |
+| 5G | 5.0 | 2.5 | 34.2 | 9.9 | 51.8 |
+| LTE | 5.0 | 2.5 | 51.0 | 20.7 | 79.3 |
+
+- On LTE the network alone takes 51 ms on average, and 15 of them are the line between the cities. Nothing done on the
+  phone can win that back. Even with the rest at zero, LTE to LTE is above 50.
+- The wait of 21 ms is there because LTE holds packets and lets them go together. On the measured line half the round
+  trips took 34 ms, 95 of 100 at most 46, 99 of 100 at most 59.
+- Another network helps. One caller on Wi-Fi and one on LTE should land near 58 ms, halfway between the two rows. That is
+  inferred, not run. Both callers sending over two LTE networks at once get 69 ms offline, if the two do not disturb each
+  other ([table](player-ways.md)).
+- 5G ends at 52 with 5 ms packets and 49 with 2.5. That leaves nothing for the phones. The 5G line is partly a guess
+  (`lab/plans.go` says which part), so a real one has to be measured first: `./run.sh line`.
+
+## How it sounds
+
+Listening is ViSQOL in speech mode, from 1 to 5. Opus alone gets 4.4 to 4.5. Guessed is the share of sound that was made
+up because the real one was late.
+
+| Network | As it comes: guessed, listening | Changed values | Own player | Own player, 5 ms packets |
 |---|---|---|---|---|
-| Wired, 17 ms one way | 74 | 57 | **43** (33 to 50) | 7 |
-| Good Wi-Fi | 80 | 61 | **51** (48 to 57) | none |
-| Wired, 1% of packets lost | 80 | 61 | **47** (42 to 53) | 3 |
-| Wired, 3% of packets lost | 85 | 62 | **49** (43 to 55) | 1 |
-| 5G | 99 | 86 | **67** (59 to 78) | none, 17 over |
-| LTE | 128 | 98 | **88** (83 to 95) | none, 38 over |
-| LTE with stalls | 200 | 158 | **145** (91 to 192) | none, 95 over |
+| Wired | 0.00%, 4.17 | 0.00%, 4.47 | 0.07%, 4.47 | 0.08%, 4.52 |
+| Wi-Fi | 0.18%, 4.12 | 0.61%, 4.28 | 1.42%, 4.37 | 1.72%, 4.41 |
+| 5G | 0.00%, 4.16 | 0.05%, 4.44 | 0.26%, 4.46 | 0.36%, 4.50 |
+| LTE | 0.21%, 4.13 | 0.61%, 4.29 | 1.40%, 4.34 | 1.33%, 4.40 |
+| LTE with stalls | 0.09%, 4.16 | 0.81%, 4.20 | 2.70%, 4.30 | 2.84%, 4.31 |
+| LTE while the phone also uploads | 0.14%, 4.16 | 3.74%, 3.76 | 9.97%, 3.44 | 10.15%, 3.47 |
 
-- Wired, the goal is in reach. Both phones together may then add 7 ms.
-- On 5G and LTE the network alone takes 35 and 47 ms on average. Even on paper the least is 53 and 71 ms, before any
-  phone hardware (`floor.md`). So 50 ms is not realistic there.
-- The 5G and LTE numbers rest partly on guesses. `lab/plans.go` gives the source of each one.
-- The rows with packet loss use RED in the changed library.
+- **The own player guesses more sound on every network.** That is how it gets its delay. The listening score is still as
+  good or better, except while the phone uploads: there a tenth of the sound is missing and one hears it. An app should not
+  upload during a call.
+- WebRTC stretches sound as often as it guesses it. The player hardly does: 0.1% at most.
+- STOI falls a little where more is guessed: 0.985 instead of 0.988 on LTE, 0.983 instead of 0.989 on Wi-Fi.
+- ViSQOL's second score looks at the whole band, music included. With Opus in low-delay mode at 32 kbps it falls from 4.5
+  to 4.2, while the speech score rises. With 48 kbps and 5 ms packets it is back at 4.5.
+- The last column also has 48 instead of 32 kbps. Compare the two before it to see the player alone.
+- No person has listened to these calls yet.
 
-## Where the time goes
+`late_cost` in `webrtc/player/player.h` sets the trade ([table](player-late.md)). It is 500. Below 350 the player guesses
+far more to save a few ms. Above 1000 the delay on Wi-Fi and LTE runs away. Only on LTE with stalls does a long wait sound
+better: 4.39 instead of 4.19, at 154 ms instead of 81.
 
-Mean ms. Each part is measured on its own, and the last column is what they fail to explain.
+## When the line breaks
 
-| | Filling a frame | Opus look-ahead | Sending | Network | Jitter buffer | Total | Unexplained |
-|---|---|---|---|---|---|---|---|
-| Wired, as it comes | 20.0 | 6.4 | 0.2 | 17.3 | 29.8 | 74.0 | 0.3 |
-| Wired, best with stock library | 10.0 | 6.4 | 0.1 | 17.3 | 22.7 | 56.9 | 0.4 |
-| Wired, best with changed library | 10.0 | 2.5 | 0.1 | 17.3 | 13.4 | 43.3 | 0.0 |
-| 5G, as it comes | 20.0 | 6.4 | 0.2 | 34.8 | 36.9 | 98.5 | 0.2 |
-| 5G, best with changed library | 10.0 | 2.5 | 0.1 | 34.8 | 19.8 | 67.2 | 0.0 |
+One event in a quiet wired call ([table](events.md)). Delay is 2 to 4 s after it.
 
-The jitter buffer includes the wait for the next 10 ms tick of the speaker, 5 ms on average.
+| Event | As it comes: silence, delay after | Changed values | Own player, 5 ms packets |
+|---|---|---|---|
+| Nothing | 77 ms | 41 ms | 28 ms |
+| Stall of 0.1 s | 0.08 s, 166 ms | 0.10 s, 49 ms | 0.11 s, 28 ms |
+| Stall of 0.6 s | 0.61 s, 663 ms | 0.63 s, 65 ms | 0.64 s, 28 ms |
+| Stall of 1.3 s | 1.35 s, 549 ms | 1.37 s, 613 ms | 1.38 s, 28 ms |
+| Way 30 ms longer for good | 0.02 s, 123 ms | 0.03 s, 92 ms | 0.14 s, 58 ms |
+| Way 100 ms longer for good | 0.08 s, 264 ms | 0.10 s, 232 ms | 0.22 s, 128 ms |
 
-## What each setting buys today
+"Silence" is made-up sound, which fades out after a moment. The price for being back at once: WebRTC plays the words of a
+stall late, the player drops them.
 
-With any WebRTC library. Compared on the wired and the 5G network.
+## What each step buys
 
-| Setting | Gain, ms | Price |
-|---|---|---|
-| 10 ms frames instead of 20 | 10 wired, 6 on 5G | 25 kbps more per direction |
-| Jitter buffer that forgets quickly, no bandwidth estimation (`settings/low-delay.json`) | 7 wired, 6 on 5G, 26 on LTE | More filled-in sound when the network stalls: 0.9% instead of 0.1% |
-| Fast accelerate, a shorter packet limit, a lower quantile alone, FEC off, another Opus bitrate | none that stands out from the 2 ms these numbers vary by | |
-| Asking for 5 ms frames | none | WebRTC sends 10 ms frames anyway |
+Mean ms saved by each step, on top of the one before.
 
-- **RED** costs 3 to 4 ms and 37 kbps. At 3% loss it cuts filled-in sound from 3.2% to 0.1%. Use it only when packets get lost.
-- **Opus FEC** does little with 10 ms frames: 2.4% filled in instead of 3.2%.
-- **Speaker buffer:** 5.3 ms blocks cost 7 ms more than 10 ms blocks. WebRTC works in steps of 10 ms, and 5.3 does not fit.
-- **WebRTC's own echo cancelling** adds about 10 ms, noise suppression about 8, everything together about 15. These are
-  rough, because the filters bend the sound and the tool then misses 13% of it.
+| Step | Wired | Wi-Fi | 5G | LTE | LTE with stalls | Price |
+|---|---|---|---|---|---|---|
+| Best settings from outside: 10 ms packets, a buffer that forgets quickly, no bandwidth estimation | 23 | 31 | 18 | 31 | 34 | 19 kbps more. More guessed sound on Wi-Fi and LTE |
+| Changed values: lower buffer, Opus in low-delay mode | 12 | 14 | 15 | 19 | 14 | The whole-band score falls, see above |
+| Own player | 6 | 23 | 8 | 36 | 51 | More guessed sound, see above |
+| 5 ms packets, blocks of 2.5 ms | 8 | 7 | 7 | 7 | 7 | 63 kbps more. WebRTC's echo cancelling is off |
 
-## What needs a WebRTC build of our own
+Smaller findings:
 
-In order of gain. "Measured" means on a copy of the library with the number changed.
-
-| Change | Gain, ms | Evidence |
-|---|---|---|
-| Jitter buffer: start at 20 ms instead of 80, allow 5 ms of slack instead of 20, move in steps of 5 ms instead of 20 | 14 wired, 18 on 5G | Measured |
-| 5 ms frames through the whole chain, speaker tick included | 7.5 | Inferred. Costs about 40 kbps. Speech score 0.984 instead of 0.991 at the same bitrate |
-| A jitter buffer rule of our own that holds only what the network needs | up to 7 | Inferred from `floor.md` |
-| Opus in restricted low-delay mode | 3.9 | Measured. The speech score does not drop |
-
-With all four, `floor.md` puts wired at 29 ms, Wi-Fi at 35, 5G at 53 and LTE at 71. That is arithmetic, not a measurement.
-
-## Sound quality
-
-The speech score is STOI, from 0 to 1. WebRTC as it comes scores 0.990, the changed library 0.991. Both fill in less than
-0.1% of the sound on wired, Wi-Fi, 5G and LTE. STOI tells whether words stay clear, not whether they sound pleasant. No
-person has listened to these calls yet.
+- **From outside WebRTC** ([table](settings.md)) only packet length and the buffer settings help. Fast accelerate, a
+  shorter packet limit, a lower quantile alone, no FEC and another Opus bitrate all stay within the 3 ms these numbers vary
+  by. Asking for 5 ms packets does nothing, WebRTC sends 10 ms anyway.
+- **The phone's sound block** ([table](player-block.md)) matters more than packets do. Wired, with 5 ms packets: 27 ms with
+  blocks of 2.5 ms, 29 with 5, 34 with 5.3, 36 with 10, 42 with 10.7. Sizes that fit into 2.5 ms steps are better than
+  smaller ones that do not.
+- **Bitrate** ([table](player-bitrate.md)): 5 ms packets need 48 kbps of Opus to sound like 10 ms packets at 32. 2.5 ms
+  packets need 64.
+- **Every packet twice (RED)** with WebRTC's own buffer cuts guessed sound at 3% loss from 2.3% to 0.1%, for 43 kbps and
+  about 3 to 5 ms ([table](loss.md)). The own player cannot use it yet. At 3% loss it guesses 3.2%, as much as was lost.
 
 ## How far to trust this
 
 - The tool finds known delays with an error of 0.000 ms (`./run.sh ruler`).
-- The parts add up to the measured total within 0.8 ms. Two cases are worse: 2.5 ms with a 5.3 ms speaker buffer, and up
-  to 4 ms where packets get lost.
-- The whole networks table was measured twice. The means agree within 2.1 ms. Medians can jump by 9 ms, because the jitter
-  buffer settles at one of a few levels. Compare means.
-- Not checked: phone hardware, real 5G and LTE, iOS and Android builds, calls longer than 26 s, two people talking at once.
+- The parts add up to the measured total within 0.7 ms. Two cases are worse: up to 4 ms where packets get lost, and 14 ms
+  with the own player while the phone uploads, because the parts then count sound that was never played.
+- *As it comes* was measured twice and *changed values* three times. The means agree within 1.7 ms.
+- The own player was also run offline. That agrees with the calls within 0.5 ms on all five networks.
+- Wi-Fi and LTE replay one phone and one home at one moment, 10 to 23 s long, as round trips. Another place or hour will
+  differ. 5G and the stalls are partly guesses.
+- Not checked: phone hardware, iOS and Android builds, real 5G, calls longer than 26 s with real WebRTC (the player alone
+  ran 10 minutes offline), two people talking at once.
 
 ## Tables
 
-[networks](networks.md) · [loss](loss.md) · [settings](settings.md) · [source](source.md) · [processing](processing.md) ·
-[codec](codec.md) · [floor](floor.md) · [quick](quick.md)
+[networks](networks.md) · [loss](loss.md) · [events](events.md) · [settings](settings.md) · [processing](processing.md) ·
+[codec](codec.md) · [floor](floor.md) · [quick](quick.md) · player: [late cost](player-late.md),
+[speaker block](player-block.md), [bitrate](player-bitrate.md), [two lines at once](player-ways.md)

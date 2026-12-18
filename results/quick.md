@@ -1,10 +1,10 @@
-| network | setting | median ms | p95 ms | single runs | first 3 s | concealed % | stretched % | STOI (worst) | wire kbps | frame | codec | send | network | buffer | not explained | mean | target | redone |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ideal | stock 20 ms | **54.8** | 57.0 | 55 to 57 | 56 | 0.00 | 0.00 | 0.991 (0.990) | 58 | 20.0 | 6.4 | 0.4 | 0.0 | 28.8 | 0.5 | 56.0 | 20 | 0 |
-| ideal | 10 ms | **50.4** | 50.8 | 40 to 51 | 46 | 0.00 | 0.00 | 0.989 (0.988) | 84 | 10.0 | 6.4 | 0.2 | 0.0 | 29.0 | 0.0 | 45.6 | 20 | 0 |
-| wired | stock 20 ms | **75.2** | 75.5 | 71 to 75 | 73 | 0.00 | 0.00 | 0.991 (0.991) | 58 | 20.0 | 6.4 | 0.4 | 17.3 | 28.9 | 0.3 | 73.3 | 20 | 0 |
-| wired | 10 ms | **59.6** | 60.6 | 59 to 60 | 60 | 0.00 | 0.00 | 0.990 (0.989) | 84 | 10.0 | 6.4 | 0.1 | 17.3 | 26.2 | -0.1 | 60.0 | 20 | 0 |
-| 5g | stock 20 ms | **98.5** | 100.2 | 97 to 100 | 99 | 0.00 | 0.00 | 0.990 (0.990) | 58 | 20.0 | 6.4 | 0.4 | 34.7 | 37.7 | -0.3 | 98.9 | 30 | 0 |
-| 5g | 10 ms | **97.0** | 107.2 | 92 to 107 | 99 | 0.00 | 0.00 | 0.988 (0.988) | 84 | 10.0 | 6.4 | 0.2 | 34.8 | 48.7 | -0.4 | 99.6 | 33 | 0 |
+| network | setting | median ms | p95 ms | single runs | first 3 s | concealed % | stretched % | STOI (worst) | listening, speech (worst) | listening, all | wire kbps | frame | codec | send | network | buffer | not explained | mean | target | redone |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ideal | as it comes, 20 ms packets | **53.6** | 56.2 | 53 to 56 | 55 | 0.00 | 0.00 | 0.991 (0.990) | not asked |  | 58 | 20.0 | 6.4 | 0.2 | 0.0 | 28.4 | -0.2 | 54.9 | 20 | 0 |
+| ideal | own player, 5 ms packets | **10.0** | 10.0 | 10 to 10 | 10 | 0.00 | 0.00 | 0.994 (0.993) | not asked |  | 142 | 5.0 | 2.5 | 0.1 | 0.0 | 2.4 | 0.0 | 10.0 | 2 | 0 |
+| wired | as it comes, 20 ms packets | **75.8** | 76.5 | 76 to 76 | 76 | 0.00 | 0.00 | 0.991 (0.990) | not asked |  | 58 | 20.0 | 6.4 | 0.2 | 17.3 | 32.0 | 0.1 | 76.1 | 20 | 0 |
+| wired | own player, 5 ms packets | **27.6** | 27.6 | 28 to 28 | 28 | 0.00 | 0.00 | 0.993 (0.993) | not asked |  | 142 | 5.0 | 2.5 | 0.1 | 17.3 | 2.7 | 0.0 | 27.6 | 3 | 0 |
+| 5g | as it comes, 20 ms packets | **100.8** | 101.1 | 91 to 101 | 96 | 0.00 | 0.00 | 0.991 (0.991) | not asked |  | 58 | 20.0 | 6.4 | 0.2 | 34.0 | 35.7 | -0.2 | 96.1 | 37 | 0 |
+| 5g | own player, 5 ms packets | **52.5** | 52.8 | 50 to 53 | 53 | 0.44 | 0.06 | 0.989 (0.988) | not asked |  | 142 | 5.0 | 2.5 | 0.1 | 34.2 | 9.9 | -0.2 | 51.4 | 10 | 0 |
 
-1 calls of 20 s per row, both directions measured. 2026-12-19 01:08, took 35s.
+1 calls of 20 s per row, both directions measured. 2026-12-19 04:41, took 25s.

@@ -1,14 +1,14 @@
-| network | setting | median ms | p95 ms | single runs | first 3 s | concealed % | stretched % | STOI (worst) | wire kbps | frame | codec | send | network | buffer | not explained | mean | target | redone |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ideal | software:  | **42.1** | 44.9 | 40 to 45 | 42 | 0.00 | 0.00 | 0.988 (0.988) | 84 | 10.0 | 6.4 | 0.2 | 0.0 | 25.7 | -0.2 | 42.1 | 20 | 0 |
-| ideal | software: hpf | **47.0** | 556.7 | 42 to 48 | 44 | 0.00 | 0.00 | 0.862 (0.841) | 85 | 10.0 | 6.4 | 0.2 | 0.0 | 27.8 | 64.0 | 108.3 | 20 | 0 |
-| | ^ delay found in only 87% of speech | | | | | | | | | | | | | | | | | |
-| ideal | software: ns | **54.9** | 579.1 | 52 to 55 | 56 | 0.00 | 0.00 | 0.862 (0.857) | 84 | 10.0 | 6.4 | 0.2 | 0.0 | 30.2 | 71.4 | 118.2 | 20 | 0 |
-| | ^ delay found in only 88% of speech | | | | | | | | | | | | | | | | | |
-| ideal | software: aec | **57.9** | 548.9 | 54 to 59 | 56 | 0.00 | 0.00 | 0.869 (0.864) | 85 | 10.0 | 6.4 | 0.2 | 0.0 | 31.0 | 71.0 | 118.7 | 20 | 0 |
-| | ^ delay found in only 86% of speech | | | | | | | | | | | | | | | | | |
-| ideal | software: agc | **31.5** | 33.0 | 29 to 33 | 31 | 0.00 | 0.00 | 0.988 (0.987) | 85 | 10.0 | 6.4 | 0.2 | 0.0 | 14.1 | 0.5 | 31.3 | 20 | 0 |
-| ideal | software: aec,ns,agc,hpf | **54.9** | 516.6 | 50 to 67 | 56 | 0.00 | 0.00 | 0.869 (0.865) | 85 | 10.0 | 6.4 | 0.3 | 0.0 | 23.4 | 71.8 | 111.9 | 20 | 0 |
-| | ^ delay found in only 87% of speech | | | | | | | | | | | | | | | | | |
+| network | setting | median ms | p95 ms | single runs | first 3 s | concealed % | stretched % | STOI (worst) | listening, speech (worst) | listening, all | wire kbps | frame | codec | send | network | buffer | not explained | mean | target | redone |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ideal | software:  | **40.5** | 42.0 | 39 to 42 | 40 | 0.00 | 0.00 | 0.988 (0.988) | not asked |  | 84 | 10.0 | 6.4 | 0.2 | 0.0 | 24.2 | -0.5 | 40.3 | 20 | 0 |
+| ideal | software: hpf | **45.5** | 567.7 | 43 to 49 | 45 | 0.00 | 0.02 | 0.856 (0.847) | not asked |  | 85 | 10.0 | 6.4 | 0.2 | 0.0 | 26.2 | 68.0 | 110.8 | 20 | 0 |
+| | ^ delay found in only 87% of speech | | | | | | | | | | | | | | | | | | | |
+| ideal | software: ns | **53.5** | 572.0 | 38 to 55 | 46 | 0.00 | 0.00 | 0.859 (0.840) | not asked |  | 84 | 10.0 | 6.4 | 0.3 | 0.0 | 22.8 | 73.8 | 113.2 | 20 | 0 |
+| | ^ delay found in only 87% of speech | | | | | | | | | | | | | | | | | | | |
+| ideal | software: aec | **47.9** | 552.8 | 41 to 49 | 45 | 0.00 | 0.00 | 0.851 (0.813) | not asked |  | 85 | 10.0 | 6.4 | 0.3 | 0.0 | 19.6 | 72.0 | 108.3 | 20 | 0 |
+| | ^ delay found in only 88% of speech | | | | | | | | | | | | | | | | | | | |
+| ideal | software: agc | **31.5** | 33.0 | 29 to 33 | 31 | 0.00 | 0.00 | 0.988 (0.988) | not asked |  | 85 | 10.0 | 6.4 | 0.3 | 0.0 | 13.9 | 0.6 | 31.2 | 20 | 0 |
+| ideal | software: aec,ns,agc,hpf | **57.6** | 558.8 | 53 to 62 | 58 | 0.00 | 0.00 | 0.868 (0.866) | not asked |  | 85 | 10.0 | 6.4 | 0.4 | 0.0 | 23.6 | 78.4 | 118.8 | 20 | 0 |
+| | ^ delay found in only 84% of speech | | | | | | | | | | | | | | | | | | | |
 
-4 calls of 22 s per row, both directions measured. 2026-12-19 01:09, took 1m15s.
+4 calls of 22 s per row, both directions measured. 2026-12-19 04:40, took 1m9s.
