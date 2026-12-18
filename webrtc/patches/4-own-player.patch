@@ -1,0 +1,36 @@
+diff --git a/api/neteq/BUILD.gn b/api/neteq/BUILD.gn
+index b68fbe8..fe820c6 100644
+--- a/api/neteq/BUILD.gn
++++ b/api/neteq/BUILD.gn
+@@ -40,6 +40,7 @@ rtc_library("default_neteq_factory") {
+     "../../modules/audio_coding:neteq",
+     "../audio_codecs:audio_codecs_api",
+     "../environment",
++    "//sotto:player",
+   ]
+ }
+ 
+diff --git a/api/neteq/default_neteq_factory.cc b/api/neteq/default_neteq_factory.cc
+index f245814..8e96a3a 100644
+--- a/api/neteq/default_neteq_factory.cc
++++ b/api/neteq/default_neteq_factory.cc
+@@ -17,7 +17,7 @@
+ #include "api/environment/environment.h"
+ #include "api/neteq/neteq.h"
+ #include "api/scoped_refptr.h"
+-#include "modules/audio_coding/neteq/neteq_impl.h"
++#include "sotto/player.h"
+ 
+ namespace webrtc {
+ 
+@@ -28,9 +28,7 @@ std::unique_ptr<NetEq> DefaultNetEqFactory::Create(
+     const Environment& env,
+     const NetEq::Config& config,
+     scoped_refptr<AudioDecoderFactory> decoder_factory) const {
+-  return std::make_unique<NetEqImpl>(
+-      config, NetEqImpl::Dependencies(env, config, std::move(decoder_factory),
+-                                      controller_factory_));
++  return std::make_unique<sotto::Player>(env);
+ }
+ 
+ }  // namespace webrtc

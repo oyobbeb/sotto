@@ -1,0 +1,35 @@
+import("//webrtc.gni")
+
+rtc_library("player") {
+  visibility = [ "*" ]
+  poisonous = []
+  sources = [
+    "lead.h",
+    "player.cc",
+    "player.h",
+  ]
+  deps = [
+    "//api:rtp_headers",
+    "//api:rtp_packet_info",
+    "//api/audio:audio_frame_api",
+    "//api/audio_codecs:audio_codecs_api",
+    "//api/environment",
+    "//api/neteq:neteq_api",
+    "//rtc_base:logging",
+    "//rtc_base:rtc_numerics",
+    "//third_party/opus",
+  ]
+  configs += [ "//third_party/opus:opus_config" ]
+}
+
+rtc_executable("sim") {
+  sources = [ "sim.cc" ]
+  deps = [
+    ":player",
+    "//api/audio:audio_frame_api",
+    "//api/environment:environment_factory",
+    "//system_wrappers",
+    "//third_party/opus",
+  ]
+  configs += [ "//third_party/opus:opus_config" ]
+}
