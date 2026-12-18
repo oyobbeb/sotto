@@ -5,6 +5,8 @@
 //
 // Missing for production: a token in the first packet (here anyone could claim a socket), address change when a phone
 // moves from Wi-Fi to a mobile network, idle timeout, and many calls on one socket.
+//
+// And a load test before that: a loop that only receives can starve the sending side, which turns 1 ms into hundreds.
 package relay
 
 import (
