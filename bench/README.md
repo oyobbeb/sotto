@@ -1,7 +1,7 @@
 # Bench
 
 Measures how long speech takes from one caller's microphone to the other caller's speaker inside WebRTC, on one Mac,
-over an emulated network. Run it from the top folder. Each run writes its tables to `results/`.
+over an emulated network. Run it from the top folder. Each run writes its tables to [`results`](../results).
 
 ```
 ./run.sh ruler       # 15 s. Proves the measuring tool on delays known beforehand. Fails above 0.1 ms error
@@ -9,10 +9,11 @@ over an emulated network. Run it from the top folder. Each run writes its tables
 ./run.sh codec       # 25 s. Opus alone: look-ahead and quality, also in modes WebRTC does not offer
 ./run.sh floor       # 1 s. Arithmetic, no calls: the least delay each network allows
 ./run.sh processing  # 1 min. What WebRTC's own echo cancelling and noise suppression cost
-./run.sh source      # 6 min. Numbers inside WebRTC changed, which needs a build of our own
-./run.sh settings    # 7 min. One setting at a time, all reachable from an app
-./run.sh networks    # 15 min. The best settings on every network
-./run.sh full        # all of it, about 30 min
+./run.sh source      # 8 min. Numbers inside WebRTC changed, which needs a build of our own
+./run.sh settings    # 9 min. One setting at a time, all reachable from an app
+./run.sh loss        # 7 min. What protects against lost packets, and at what price
+./run.sh networks    # 12 min. The best settings on every network
+./run.sh full        # all of it, about 40 min
 ```
 
 A sweep takes about one core.
@@ -55,7 +56,7 @@ A sweep takes about one core.
 - A call is thrown away and repeated when an audio tick or the relay ran more than 3 ms late, or a packet left more than
   one frame plus 5 ms late. The table shows how often (`redone`).
 - The same seed gives the same network, not the same delay. WebRTC's jitter buffer settles in a different place each
-  time, up to 15 ms apart on one network. `single runs` shows the range, and only averages over many calls compare.
+  time, often 15 ms apart. `single runs` shows the range. Compare the `mean` column, which repeats within about 2 ms.
 - `buffer` in the tables is what WebRTC's older statistics say the jitter buffer holds, asked every 97 ms.
   `not explained` is the measured total minus all the parts, so it is the error of the split.
 - The sound hardware of a phone is not in any number here.
