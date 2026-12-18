@@ -1,0 +1,96 @@
+# WebRTC, changed for low delay
+
+Nothing of WebRTC itself is in this repo. Here are five small patches, a jitter buffer of our own, and one script that
+puts them into a checkout and builds the macOS library for the [bench](../bench).
+
+```sh
+# Once. About 12 GB and half an hour. Needs Xcode, and depot_tools in the PATH.
+mkdir webrtc-checkout && cd webrtc-checkout
+cat > .gclient <<'END'
+solutions = [{"name": "src", "url": "https://webrtc.googlesource.com/src.git@refs/branch-heads/7871", "deps_file": "DEPS",
+              "managed": False, "custom_deps": {}}]
+target_os = ["ios", "mac"]
+END
+gclient sync --no-history
+
+# Then, from the top folder of this repo. About 15 minutes the first time.
+webrtc/build.sh <path>/webrtc-checkout/src
+```
+
+It builds four libraries into `vendor/`, each with one thing more than the one before:
+
+| Build | What is in it |
+|---|---|
+| `stock` | WebRTC as it comes |
+| `known` | Lower values in its jitter buffer, and Opus in its low-delay mode (patches 2 and 3) |
+| `player` | Our own player in place of the jitter buffer (patch 4) |
+| `sotto` | Sound moves in blocks of 2.5 ms instead of 10 (patch 5) |
+
+WebRTC is branch 7871, which is M150. Every patch can be left out on its own, except that 5 needs 4.
+
+## Decide this first: patch 5 turns off WebRTC's echo cancelling
+
+WebRTC's own echo cancelling, noise suppression and volume control only take blocks of 10 ms. With patch 5 they are out of
+the path, and the phone has to do all three. iOS does, and WebRTC already uses that on iPhones. Android phones differ, and a
+phone without good echo cancelling sends the other person their own voice back. What the phone's own processing adds to the
+delay is not measured yet.
+
+Such a phone can use the `player` build, which keeps WebRTC's processing. The price is 10 ms packets and blocks, 7
+to 8 ms more on every network, plus what the processing itself takes: roughly 15 ms for everything, 10 for echo cancelling
+alone ([measured](../results/processing.md)). A call between the two builds has not been tried.
+
+## What each change does, and why it works
+
+Delay in a call is waiting. A sound waits until a packet is full, until the packet has crossed the network, until slower
+packets have had a chance to arrive too, and until the speaker asks for its next block.
+
+| Patch | What waits less |
+|---|---|
+| `1-export-sound-card-header` | Nothing. The bench needs it to plug in its own microphone and speaker |
+| `2-lower-jitter-buffer` | WebRTC's jitter buffer starts at 80 ms and moves in steps of 20. Now it starts at 20 and moves in steps of 5. Only used by `known`, as a comparison |
+| `3-opus-low-delay` | Opus normally looks 6.5 ms ahead, so that it can switch to a mode for very low bitrates. A call never uses that mode at 32 kbps and up. In the restricted mode it looks 2.5 ms ahead |
+| `4-own-player` | Puts `player/` in the place of WebRTC's jitter buffer |
+| `5-short-blocks` | WebRTC moves sound in blocks of 10 ms, and everything waits for a full block. Now the block is 2.5 ms, and the speaker gets exactly as many samples as it asks for |
+
+## The player
+
+`player/lead.h` decides how long to wait, `player/player.cc` does the rest.
+
+**How long to wait.** WebRTC's buffer works out a good delay and then cannot get there. On a wired line it wants 5 to 8 ms,
+sits at 20 and asks to shorten on every block. But shortening needs 30 ms of sound in stock, and a call with low delay
+never has that. So each call keeps the delay it happened to start with, anywhere from 33 to 50 ms in total.
+The player asks a simpler question of every packet: *how early could I have started to play and
+still have had you in time?* Over the last 5 seconds that gives one number per packet, and the answer is a choice among
+them. Waiting for the slowest one is safe and slow. Skipping the slowest few is faster and costs a little made-up sound.
+The rule takes the delay with the best sum of the two.
+
+**How to get there.** WebRTC changes its delay by cutting out or doubling a whole pitch period, for which it needs 30 ms
+of sound in stock. The player plays 1% faster or slower until it is right, which needs no stock. That shifts the pitch by a
+sixth of a semitone while it lasts. While sound is missing anyway, the player moves at once instead.
+
+**What if a packet is late.** Opus makes up sound that continues what was there. When the packet comes in a moment later its
+sound is not played any more, but it still repairs the decoder, because each Opus packet builds on the one before. Without
+that repair the damage goes on after the gap: at 6% late packets STOI is 0.92 instead of 0.97.
+
+**What if the way gets longer for good**, as from Wi-Fi to a mobile network. After a stall the held packets come all at
+once, and then one that is in time. If only late ones keep coming for 0.1 s, the way has changed. The player then goes back
+to the sound that just came in and plays on from there. A way that gets X ms longer costs X plus about 0.1 s of made-up
+sound.
+
+**What if the line stalls.** The sound of the stall is given up. This is a choice. Playing it late, as WebRTC does, loses
+no words but keeps the delay up for seconds afterwards. A stall of 0.5 s costs 0.5 s of sound here, and the delay is back
+to normal at once.
+
+`lab/player_test.go` checks all of these, and two sound cards that do not run equally fast.
+
+## Limits
+
+- The player takes mono Opus only, so WebRTC's way to send every packet twice (RED) does not work with it. The speaker has
+  to run at 48 kHz or a simple fraction of it.
+- When the way gets shorter, the delay follows slowly: 4 s to be sure, then 1% faster. 60 ms less take about 10 s. Only
+  100 ms and more are skipped at once.
+- The player guesses more sound than WebRTC's buffer does, because it waits less. `late_cost` in `player.h` sets the
+  trade, and [results](../results) show it.
+- Only the macOS library is built and measured so far. iOS and the two fast ways to reach the sound hardware on Android
+  (AAudio, OpenSL ES) go through the code that patch 5 changes. Android's third way, AudioRecord, insists on 10 ms. No phone
+  has run any of it.
