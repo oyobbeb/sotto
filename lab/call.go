@@ -8,16 +8,15 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"sync"
 	"time"
 )
 
 // Config is everything about a call except the network.
 type Config struct {
 	Name  string
-	Ptime int               // frame length asked for in SDP, ms
+	Ptime float64           // frame length asked for in SDP, ms
 	Args  map[string]string // extra bench options, see bench/main.m
-	Build string            // a patched copy of the library, see patch.go
+	Build string            // which library in vendor/, see webrtc/build.sh. Empty: stock
 	Look  float64           // codec look-ahead in ms, measured by `lab codec`
 	PCMU  bool
 }
@@ -28,12 +27,13 @@ type Call struct {
 	Profile Profile
 	Seed    uint64
 	PhaseMs float64 // how far B's speaker clock sits from A's microphone clock
-	Seconds int     // 0 = 26
-	Direct  int     // >0: no WebRTC, a plain sample queue with this many samples in it
-	Pcm     bool    // no WebRTC, raw samples in UDP packets through the relay
+	Seconds int
+	Direct  int  // >0: no WebRTC, a plain sample queue with this many samples in it
+	Pcm     bool // no WebRTC, raw samples in UDP packets through the relay
 }
 
-var analysis sync.Mutex
+// Calls still running need cores of their own, so few are analysed at once.
+var analysis = make(chan struct{}, 3)
 
 const warmup = 6 // seconds from the start that do not count: ICE, DTLS and the jitter buffer settling
 
@@ -68,6 +68,8 @@ type Direction struct {
 	Match                float64   // mean waveform match, a check on the ruler
 	Found                float64   // share of speech windows where a delay was found
 	Stoi                 float64
+	Pieces               [][2]string // what was said and what was heard, for score.go
+	Speech, Audio        []float64   // listening quality of each piece, 1 to 5
 	Split                Split
 	Concealed, Stretched float64 // share of played samples
 	Target               float64 // NetEq's own target, ms
@@ -88,18 +90,24 @@ func (c Call) dir() string {
 	return filepath.Join("out", fmt.Sprintf("%s_%s_%d_%g", c.Config.Name, c.Profile.Name, c.Seed, c.PhaseMs))
 }
 
-// run records the call in a process of its own, which runs at audio priority, and works the numbers out in this one,
-// which does not: hours of correlation at audio priority would stall the Mac and the calls next to it.
-func (c Call) run() ([]Direction, error) {
-	if c.Seconds == 0 {
-		c.Seconds = 26
-	}
+// record leaves what the call sounded like in out/. The call runs in a process of its own, at audio priority. The numbers
+// are worked out in this one, which is not: hours of correlation at audio priority would stall the Mac and other calls.
+func (c Call) record() error {
 	spec, _ := json.Marshal(c)
-	if out, err := exec.Command("bin/lab", "record", string(spec)).CombinedOutput(); err != nil {
-		return nil, fmt.Errorf("%s: %w\n%s", c.dir(), err, tail(string(out), 5))
+	out, err := exec.Command("bin/lab", "record", string(spec)).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("%s: %w\n%s", c.dir(), err, tail(string(out), 5))
 	}
-	analysis.Lock() // one at a time, so that calls still running keep their cores
-	defer analysis.Unlock()
+	if os.Getenv("KEEP") != "" {
+		return os.WriteFile(filepath.Join(c.dir(), "log.txt"), out, 0o644)
+	}
+	return nil
+}
+
+func (c Call) run() ([]Direction, error) {
+	if err := c.record(); err != nil {
+		return nil, err
+	}
 	return c.analyze(c.dir())
 }
 
@@ -127,7 +135,7 @@ func record() error {
 			args = append(args, "direct=0")
 		}
 		args = append(args, fmt.Sprint("port_a=", ports[0]), fmt.Sprint("port_b=", ports[1]),
-			fmt.Sprint("ptime=", c.Config.Ptime))
+			fmt.Sprint("ptime=", math.Ceil(c.Config.Ptime))) // 2.5 is written as 3, see RFC 7587
 	}
 	for k, v := range c.Config.Args {
 		args = append(args, k+"="+v)
@@ -135,7 +143,7 @@ func record() error {
 	cmd := exec.Command("bin/bench", args...)
 	cmd.Env = append(os.Environ(), "BENCH_SOCKETS="+dir)
 	if c.Config.Build != "" {
-		cmd.Env = append(cmd.Env, "DYLD_FRAMEWORK_PATH="+buildDir(c.Config.Build))
+		cmd.Env = append(cmd.Env, "DYLD_FRAMEWORK_PATH=vendor/"+c.Config.Build)
 	}
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	go func() { // threads come and go, so keep at it
@@ -157,6 +165,8 @@ func record() error {
 }
 
 func (c Call) analyze(dir string) ([]Direction, error) {
+	analysis <- struct{}{}
+	defer func() { <-analysis }()
 	var m meta
 	var logs [2][]Packet
 	for name, v := range map[string]any{"meta.json": &m, "relay.json": &logs} {
@@ -199,7 +209,7 @@ func (c Call) analyze(dir string) ([]Direction, error) {
 // disturbed says that this Mac, not the settings under test, added delay: an audio tick or the emulator ran 3 ms late, or
 // a packet took longer to leave than WebRTC's own pacer ever makes it wait (one frame, every 5 s).
 func (c Config) disturbed(d Direction) bool {
-	return d.DevLate > 3 || d.LinkLate > 3 || d.SendMax > float64(max(c.Ptime, 10))+5
+	return d.DevLate > 3 || d.LinkLate > 3 || d.SendMax > max(c.Ptime, 10)+5
 }
 
 func (c Call) direction(m meta, mouth, ear sideMeta, i int, wav, heard []float32, log []Packet) Direction {
@@ -241,6 +251,9 @@ func (c Call) direction(m meta, mouth, ear sideMeta, i int, wav, heard []float32
 		d.Match += w.Match / float64(len(h))
 	}
 	d.Stoi = stoi(alignTo(said, h, from, to), heard[from:to])
+	if err := d.cut(fmt.Sprint(filepath.Base(c.dir()), "_", i), said, heard, h); err != nil {
+		panic(err)
+	}
 	d.DevLate = max(mouth.Cap.MaxLateMs, ear.Play.MaxLateMs)
 	if c.Pcm { // no pacer and no encoder here, so all lateness on the way to the relay is this Mac's too
 		for _, k := range log {
@@ -332,6 +345,9 @@ func (d *Direction) split(c Call, m meta, mouth, ear sideMeta, i int, log []Pack
 	// 10 ms tick sits in there whole while its first part already plays.
 	s := Split{Framing: mean(framing), Look: c.Config.Look, Send: mean(send), Net: mean(net),
 		Buffer: mean(held) - (float64(p)/48/2 - 5), Total: mean(d.Delay)}
+	if c.Config.Build == "sotto" { // our player says it exactly
+		s.Buffer = diff("jitterBufferDelay") / emitted * 1000
+	}
 	s.Rest = s.Total - s.Framing - s.Look - s.Send - s.Net - s.Buffer
 	d.Split = s
 }

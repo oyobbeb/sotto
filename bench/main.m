@@ -6,7 +6,7 @@
 // usage: bench key=value ...   (see Opt() calls in main)
 
 #import <Foundation/Foundation.h>
-#import <LiveKitWebRTC/LiveKitWebRTC.h>
+#import <WebRTC/WebRTC.h>
 #import <mach/mach.h>
 #import <mach/mach_time.h>
 #import <pthread.h>
@@ -71,7 +71,7 @@ typedef struct {
 
 #pragma mark - fake sound card
 
-@interface FakeDevice : NSObject <LKRTCAudioDevice>
+@interface FakeDevice : NSObject <RTCAudioDevice>
 @property int io;                 // frames per callback
 @property int64_t srcOffset;      // where in the wav this mouth starts
 @property BOOL mute;
@@ -83,7 +83,7 @@ typedef struct {
 @end
 
 @implementation FakeDevice {
-  id<LKRTCAudioDeviceDelegate> _d;
+  id<RTCAudioDeviceDelegate> _d;
   atomic_bool _recOn, _playOn;
   pthread_t _recT, _playT;
   TickStats _cap, _play;
@@ -104,7 +104,7 @@ typedef struct {
 - (NSTimeInterval)inputLatency { return 0; }
 - (NSTimeInterval)outputLatency { return 0; }
 - (BOOL)isInitialized { return _d != nil; }
-- (BOOL)initializeWithDelegate:(id<LKRTCAudioDeviceDelegate>)d { _d = d; return YES; }
+- (BOOL)initializeWithDelegate:(id<RTCAudioDeviceDelegate>)d { _d = d; return YES; }
 - (BOOL)terminateDevice { [self stopRecording]; [self stopPlayout]; _d = nil; return YES; }
 - (BOOL)isPlayoutInitialized { return YES; }
 - (BOOL)initializePlayout { return YES; }
@@ -125,7 +125,7 @@ static void *RecMain(void *arg) {
   double period = 1e9 * me->_io / kRate;
   MakeRealtime(period);
   pthread_setname_np("fake-mic");
-  LKRTCAudioDeviceDeliverRecordedDataBlock deliver = me->_d.deliverRecordedData;
+  RTCAudioDeviceDeliverRecordedDataBlock deliver = me->_d.deliverRecordedData;
   int16_t buf[4800];
   uint64_t epoch = gT0 + me->_capPhaseNs;
   int64_t k = NowNs() > epoch ? (NowNs() - epoch) / period + 2 : 0;
@@ -149,7 +149,7 @@ static void *PlayMain(void *arg) {
   double period = 1e9 * me->_io / kRate / (1 + me->_playPpm * 1e-6);
   MakeRealtime(period);
   pthread_setname_np("fake-speaker");
-  LKRTCAudioDeviceGetPlayoutDataBlock pull = me->_d.getPlayoutData;
+  RTCAudioDeviceGetPlayoutDataBlock pull = me->_d.getPlayoutData;
   uint64_t epoch = gT0 + me->_playPhaseNs;
   int64_t j = NowNs() > epoch ? (NowNs() - epoch) / period + 2 : 0;
   for (; me->_playOn && !gStop; j++) {
@@ -188,7 +188,7 @@ static void *PlayMain(void *arg) {
 
 // A sample queue with a known number of silent samples put in first. Nothing here knows the delay it makes:
 // the analyzer has to find prefill + one io period + the phase between the two grids.
-@interface Pipe : NSObject <LKRTCAudioDeviceDelegate>
+@interface Pipe : NSObject <RTCAudioDeviceDelegate>
 @end
 @implementation Pipe {
   int16_t *_q;
@@ -207,7 +207,7 @@ static const int64_t cap = 1 << 20;
   _w = n;
   __unsafe_unretained Pipe *me = self;
   _deliver = ^OSStatus(AudioUnitRenderActionFlags *f, const AudioTimeStamp *t, NSInteger b, UInt32 n,
-                       const AudioBufferList *in, void *c, LKRTCAudioDeviceRenderRecordedDataBlock r) {
+                       const AudioBufferList *in, void *c, RTCAudioDeviceRenderRecordedDataBlock r) {
     [me push:in->mBuffers[0].mData count:n];
     return noErr;
   };
@@ -227,7 +227,7 @@ static const int64_t cap = 1 << 20;
   __block uint32_t ts = 0;
   ear->_w = 0;
   mouth->_deliver = ^OSStatus(AudioUnitRenderActionFlags *f, const AudioTimeStamp *t, NSInteger b, UInt32 n,
-                              const AudioBufferList *buf, void *c, LKRTCAudioDeviceRenderRecordedDataBlock r) {
+                              const AudioBufferList *buf, void *c, RTCAudioDeviceRenderRecordedDataBlock r) {
     uint8_t p[12 + 960] = {0x80, 111};
     *(uint16_t *)(p + 2) = htons(ts / 480);
     *(uint32_t *)(p + 4) = htonl(ts);
@@ -260,52 +260,52 @@ static const int64_t cap = 1 << 20;
 
 #pragma mark - peer
 
-@interface Peer : NSObject <LKRTCPeerConnectionDelegate>
-@property(strong) LKRTCPeerConnectionFactory *factory;
-@property(strong) LKRTCPeerConnection *pc;
+@interface Peer : NSObject <RTCPeerConnectionDelegate>
+@property(strong) RTCPeerConnectionFactory *factory;
+@property(strong) RTCPeerConnection *pc;
 @property(strong) FakeDevice *dev;
 @property(strong) dispatch_semaphore_t gathered, connected;
 @end
 @implementation Peer
-- (void)peerConnection:(LKRTCPeerConnection *)pc didChangeSignalingState:(LKRTCSignalingState)s {}
-- (void)peerConnection:(LKRTCPeerConnection *)pc didAddStream:(LKRTCMediaStream *)s {}
-- (void)peerConnection:(LKRTCPeerConnection *)pc didRemoveStream:(LKRTCMediaStream *)s {}
-- (void)peerConnectionShouldNegotiate:(LKRTCPeerConnection *)pc {}
-- (void)peerConnection:(LKRTCPeerConnection *)pc didChangeIceConnectionState:(LKRTCIceConnectionState)s {}
-- (void)peerConnection:(LKRTCPeerConnection *)pc didChangeIceGatheringState:(LKRTCIceGatheringState)s {
-  if (s == LKRTCIceGatheringStateComplete) dispatch_semaphore_signal(_gathered);
+- (void)peerConnection:(RTCPeerConnection *)pc didChangeSignalingState:(RTCSignalingState)s {}
+- (void)peerConnection:(RTCPeerConnection *)pc didAddStream:(RTCMediaStream *)s {}
+- (void)peerConnection:(RTCPeerConnection *)pc didRemoveStream:(RTCMediaStream *)s {}
+- (void)peerConnectionShouldNegotiate:(RTCPeerConnection *)pc {}
+- (void)peerConnection:(RTCPeerConnection *)pc didChangeIceConnectionState:(RTCIceConnectionState)s {}
+- (void)peerConnection:(RTCPeerConnection *)pc didChangeIceGatheringState:(RTCIceGatheringState)s {
+  if (s == RTCIceGatheringStateComplete) dispatch_semaphore_signal(_gathered);
 }
-- (void)peerConnection:(LKRTCPeerConnection *)pc didChangeConnectionState:(LKRTCPeerConnectionState)s {
-  if (s == LKRTCPeerConnectionStateConnected) dispatch_semaphore_signal(_connected);
-  if (s == LKRTCPeerConnectionStateFailed) { fprintf(stderr, "bench: peer connection failed\n"); exit(3); }
+- (void)peerConnection:(RTCPeerConnection *)pc didChangeConnectionState:(RTCPeerConnectionState)s {
+  if (s == RTCPeerConnectionStateConnected) dispatch_semaphore_signal(_connected);
+  if (s == RTCPeerConnectionStateFailed) { fprintf(stderr, "bench: peer connection failed\n"); exit(3); }
 }
-- (void)peerConnection:(LKRTCPeerConnection *)pc didGenerateIceCandidate:(LKRTCIceCandidate *)c {}
-- (void)peerConnection:(LKRTCPeerConnection *)pc didRemoveIceCandidates:(NSArray<LKRTCIceCandidate *> *)c {}
-- (void)peerConnection:(LKRTCPeerConnection *)pc didOpenDataChannel:(LKRTCDataChannel *)c {}
+- (void)peerConnection:(RTCPeerConnection *)pc didGenerateIceCandidate:(RTCIceCandidate *)c {}
+- (void)peerConnection:(RTCPeerConnection *)pc didRemoveIceCandidates:(NSArray<RTCIceCandidate *> *)c {}
+- (void)peerConnection:(RTCPeerConnection *)pc didOpenDataChannel:(RTCDataChannel *)c {}
 
 - (instancetype)initWithDevice:(FakeDevice *)dev apm:(NSString *)apm {
   self = [super init];
   _dev = dev;
   _gathered = dispatch_semaphore_create(0);
   _connected = dispatch_semaphore_create(0);
-  _factory = [[LKRTCPeerConnectionFactory alloc] initWithEncoderFactory:nil decoderFactory:nil audioDevice:dev];
-  LKRTCPeerConnectionFactoryOptions *o = [LKRTCPeerConnectionFactoryOptions new];
+  _factory = [[RTCPeerConnectionFactory alloc] initWithEncoderFactory:nil decoderFactory:nil audioDevice:dev];
+  RTCPeerConnectionFactoryOptions *o = [RTCPeerConnectionFactoryOptions new];
   o.ignoreLoopbackNetworkAdapter = NO;  // loopback only: nothing leaves this Mac
   o.ignoreWiFiNetworkAdapter = o.ignoreEthernetNetworkAdapter = o.ignoreVPNNetworkAdapter =
       o.ignoreCellularNetworkAdapter = YES;
   [_factory setOptions:o];
 
-  LKRTCConfiguration *c = [LKRTCConfiguration new];
-  c.tcpCandidatePolicy = LKRTCTcpCandidatePolicyDisabled;
-  c.bundlePolicy = LKRTCBundlePolicyMaxBundle;
+  RTCConfiguration *c = [RTCConfiguration new];
+  c.tcpCandidatePolicy = RTCTcpCandidatePolicyDisabled;
+  c.bundlePolicy = RTCBundlePolicyMaxBundle;
   if (gArgs[@"maxpackets"]) c.audioJitterBufferMaxPackets = [gArgs[@"maxpackets"] intValue];
   c.audioJitterBufferFastAccelerate = [Opt(@"fastaccel", @"0") boolValue];
-  LKRTCMediaConstraints *none = [[LKRTCMediaConstraints alloc] initWithMandatoryConstraints:nil
+  RTCMediaConstraints *none = [[RTCMediaConstraints alloc] initWithMandatoryConstraints:nil
                                                                         optionalConstraints:nil];
   _pc = [_factory peerConnectionWithConfiguration:c constraints:none delegate:self];
   NSString * (^has)(NSString *) = ^(NSString *k) { return [apm containsString:k] ? @"true" : @"false"; };
-  LKRTCAudioSource *src = [_factory
-      audioSourceWithConstraints:[[LKRTCMediaConstraints alloc] initWithMandatoryConstraints:@{
+  RTCAudioSource *src = [_factory
+      audioSourceWithConstraints:[[RTCMediaConstraints alloc] initWithMandatoryConstraints:@{
         @"googEchoCancellation" : has(@"aec"), @"googAutoGainControl" : has(@"agc"),
         @"googNoiseSuppression" : has(@"ns"), @"googHighpassFilter" : has(@"hpf")
       } optionalConstraints:nil]];
@@ -364,36 +364,36 @@ static NSString *Rewrite(NSString *sdp, int relayPort) {
   return [out componentsJoinedByString:@"\r\n"];
 }
 
-static void SetDesc(LKRTCPeerConnection *pc, BOOL local, LKRTCSdpType type, NSString *sdp) {
+static void SetDesc(RTCPeerConnection *pc, BOOL local, RTCSdpType type, NSString *sdp) {
   dispatch_semaphore_t s = dispatch_semaphore_create(0);
   void (^done)(NSError *) = ^(NSError *e) {
     if (e) { fprintf(stderr, "bench: sdp: %s\n%s\n", e.description.UTF8String, sdp.UTF8String); exit(2); }
     dispatch_semaphore_signal(s);
   };
-  LKRTCSessionDescription *d = [[LKRTCSessionDescription alloc] initWithType:type sdp:sdp];
+  RTCSessionDescription *d = [[RTCSessionDescription alloc] initWithType:type sdp:sdp];
   local ? [pc setLocalDescription:d completionHandler:done] : [pc setRemoteDescription:d completionHandler:done];
   Wait(s, "set description");
 }
 
-static NSString *Create(LKRTCPeerConnection *pc, BOOL offer) {
+static NSString *Create(RTCPeerConnection *pc, BOOL offer) {
   __block NSString *sdp;
   dispatch_semaphore_t s = dispatch_semaphore_create(0);
-  void (^done)(LKRTCSessionDescription *, NSError *) = ^(LKRTCSessionDescription *d, NSError *e) {
+  void (^done)(RTCSessionDescription *, NSError *) = ^(RTCSessionDescription *d, NSError *e) {
     if (e) { fprintf(stderr, "bench: create: %s\n", e.description.UTF8String); exit(2); }
     sdp = d.sdp;
     dispatch_semaphore_signal(s);
   };
-  LKRTCMediaConstraints *c = [[LKRTCMediaConstraints alloc] initWithMandatoryConstraints:nil optionalConstraints:nil];
+  RTCMediaConstraints *c = [[RTCMediaConstraints alloc] initWithMandatoryConstraints:nil optionalConstraints:nil];
   offer ? [pc offerForConstraints:c completionHandler:done] : [pc answerForConstraints:c completionHandler:done];
   Wait(s, "create description");
   return sdp;
 }
 
-static NSDictionary *Stats(LKRTCPeerConnection *pc) {
+static NSDictionary *Stats(RTCPeerConnection *pc) {
   __block NSMutableDictionary *m = [NSMutableDictionary new];
   dispatch_semaphore_t s = dispatch_semaphore_create(0);
-  [pc statisticsWithCompletionHandler:^(LKRTCStatisticsReport *r) {
-    for (LKRTCStatistics *st in r.statistics.allValues)
+  [pc statisticsWithCompletionHandler:^(RTCStatisticsReport *r) {
+    for (RTCStatistics *st in r.statistics.allValues)
       if ([@[ @"inbound-rtp", @"outbound-rtp", @"remote-outbound-rtp" ] containsObject:st.type]) {
         NSMutableDictionary *v = [st.values mutableCopy];
         v[@"atMs"] = @(st.timestamp_us / 1000);
@@ -406,12 +406,12 @@ static NSDictionary *Stats(LKRTCPeerConnection *pc) {
 }
 
 // What the jitter buffer holds right now, decoded sound included, ms. Only the old statistics still tell.
-static NSNumber *BufferNow(LKRTCPeerConnection *pc) {
+static NSNumber *BufferNow(RTCPeerConnection *pc) {
   __block NSNumber *ms = @(-1);
   dispatch_semaphore_t s = dispatch_semaphore_create(0);
-  [pc statsForTrack:nil statsOutputLevel:LKRTCStatsOutputLevelStandard
-      completionHandler:^(NSArray<LKRTCLegacyStatsReport *> *reports) {
-        for (LKRTCLegacyStatsReport *r in reports)
+  [pc statsForTrack:nil statsOutputLevel:RTCStatsOutputLevelStandard
+      completionHandler:^(NSArray<RTCLegacyStatsReport *> *reports) {
+        for (RTCLegacyStatsReport *r in reports)
           if (r.values[@"googJitterBufferMs"]) ms = @(r.values[@"googJitterBufferMs"].intValue);
         dispatch_semaphore_signal(s);
       }];
@@ -442,8 +442,11 @@ int main(int argc, char **argv) {
     if (wav.length < 2) { fprintf(stderr, "bench: no signal file\n"); return 2; }
     gWav = (int16_t *)wav.bytes;
     gWavLen = wav.length / 2;
-    LKRTCSetMinDebugLogLevel(gArgs[@"log"] ? LKRTCLoggingSeverityInfo : LKRTCLoggingSeverityNone);
-    if (gArgs[@"trials"]) [LKRTCPeerConnectionFactory configureFieldTrials:gArgs[@"trials"]];
+    RTCSetMinDebugLogLevel(gArgs[@"log"] ? RTCLoggingSeverityInfo : RTCLoggingSeverityNone);
+    NSArray *t = [Opt(@"trials", @"") componentsSeparatedByString:@"/"];  // name/value/name/value/
+    NSMutableDictionary *trials = [NSMutableDictionary new];
+    for (NSUInteger i = 0; i + 1 < t.count; i += 2) trials[t[i]] = t[i + 1];
+    if (trials.count) RTCInitFieldTrialDictionary(trials);
 
     gT0 = NowNs() + 20000000;
     // The two directions get phases half a period apart, so one run already covers two points of the phase circle.
@@ -480,12 +483,12 @@ int main(int argc, char **argv) {
       NSString *apm = Opt(@"apm", @"");  // WebRTC's software processing, any of aec,ns,agc,hpf
       pa = [[Peer alloc] initWithDevice:da apm:apm];
       pb = [[Peer alloc] initWithDevice:db apm:apm];
-      SetDesc(pa.pc, YES, LKRTCSdpTypeOffer, Create(pa.pc, YES));
+      SetDesc(pa.pc, YES, RTCSdpTypeOffer, Create(pa.pc, YES));
       Wait(pa.gathered, "gather A");
-      SetDesc(pb.pc, NO, LKRTCSdpTypeOffer, Rewrite(pa.pc.localDescription.sdp, toA));
-      SetDesc(pb.pc, YES, LKRTCSdpTypeAnswer, Create(pb.pc, NO));
+      SetDesc(pb.pc, NO, RTCSdpTypeOffer, Rewrite(pa.pc.localDescription.sdp, toA));
+      SetDesc(pb.pc, YES, RTCSdpTypeAnswer, Create(pb.pc, NO));
       Wait(pb.gathered, "gather B");
-      SetDesc(pa.pc, NO, LKRTCSdpTypeAnswer, Rewrite(pb.pc.localDescription.sdp, toB));
+      SetDesc(pa.pc, NO, RTCSdpTypeAnswer, Rewrite(pb.pc.localDescription.sdp, toB));
       Wait(pa.connected, "connect A");
       Wait(pb.connected, "connect B");
       connectedAt = (NowNs() - gT0) / 1e9;

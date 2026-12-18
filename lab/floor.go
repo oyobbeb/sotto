@@ -10,8 +10,8 @@ import (
 // other commands measured. It is arithmetic, not a measurement.
 func floor() error {
 	const send = 0.2 // ms, measured in every sweep
-	fmt.Println("| network | one way, half the time | 99 of 100 packets | 10 ms frames | 5 ms frames | left of 50 ms at 5 ms frames |")
-	fmt.Println("|---|---|---|---|---|---|")
+	fmt.Println("| network | one way, half the time | 99 of 100 packets | 10 ms packets | 5 ms | 2.5 ms | left of 50 ms at 2.5 ms |")
+	fmt.Println("|---|---|---|---|---|---|---|")
 	for _, p := range profiles {
 		var took []float64
 		for seed := range uint64(20) {
@@ -25,10 +25,10 @@ func floor() error {
 				}
 			}
 		}
-		// Frame, look-ahead of Opus low delay, send, network, and half a speaker tick as long as the frame.
+		// Frame, look-ahead of Opus low delay, send, network, and half a speaker block as long as the packet.
 		total := func(frame float64) float64 { return frame + lowLook + send + quantile(took, .99) + frame/2 }
-		fmt.Printf("| %s | %.1f | %.1f | %.0f | %.0f | %.0f |\n", p.Name, quantile(took, .5), quantile(took, .99),
-			math.Round(total(10)), math.Round(total(5)), 50-total(5))
+		fmt.Printf("| %s | %.1f | %.1f | %.0f | %.0f | %.0f | %.0f |\n", p.Name, quantile(took, .5), quantile(took, .99),
+			math.Round(total(10)), math.Round(total(5)), math.Round(total(2.5)), 50-total(2.5))
 	}
 	return nil
 }

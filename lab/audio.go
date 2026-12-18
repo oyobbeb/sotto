@@ -359,5 +359,5 @@ func mean(v []float64) float64 {
 	for _, x := range v {
 		s += x
 	}
-	return s / float64(len(v))
+	return s / float64(max(len(v), 1))
 }

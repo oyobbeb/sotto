@@ -5,15 +5,17 @@ over an emulated network. Run it from the top folder. Each run writes its tables
 
 ```
 ./run.sh ruler       # 15 s. Proves the measuring tool on delays known beforehand. Fails above 0.1 ms error
-./run.sh quick       # 35 s. Two settings on three networks
+./run.sh quick       # 35 s. Before and after on three networks
 ./run.sh codec       # 25 s. Opus alone: look-ahead and quality, also in modes WebRTC does not offer
 ./run.sh floor       # 1 s. Arithmetic, no calls: the least delay each network allows
 ./run.sh processing  # 1 min. What WebRTC's own echo cancelling and noise suppression cost
-./run.sh source      # 8 min. Numbers inside WebRTC changed, which needs a build of our own
+./run.sh player      # 2 min. The numbers inside our own player, and the sound block of the phone. Offline, no calls
+./run.sh events      # 5 min. One stall, or a way that gets longer: how much sound is lost, how long the delay stays up
 ./run.sh settings    # 9 min. One setting at a time, all reachable from an app
 ./run.sh loss        # 7 min. What protects against lost packets, and at what price
-./run.sh networks    # 12 min. The best settings on every network
+./run.sh networks    # 15 min. Each step from WebRTC as it comes to the end, on every network
 ./run.sh full        # all of it, about 40 min
+./run.sh line <server near Seoul> <server near Tokyo>   # 25 s. Measures a real line, see bench/line.py
 ```
 
 A sweep takes about one core.
@@ -30,22 +32,37 @@ A sweep takes about one core.
 | `lab/call.go` | Runs one call and splits its delay into parts |
 | `lab/audio.go` | Finds the delay by matching what was heard with what was said. Also STOI, written from the 2011 paper |
 | `lab/sweep.go`, `lab/plans.go` | Networks, settings, tables |
-| `lab/patch.go` | Copies of the library with single numbers changed, to see what a source build would buy. Never shipped |
+| `lab/sim.go` | The same as a call, but offline: real Opus and the real player on a clock that does not wait. Agrees with calls within 1 ms |
+| `lab/score.go` | Listening quality from ViSQOL, optional |
+| `lab/player_test.go` | Breaks the line in ways the player has to survive: stalls, longer and shorter ways, two clocks |
+| `lab/lines/` | Real lines, as measured: how long each packet took |
+| `bench/line.py` | Measures such a line, for example that of a phone with its hotspot on |
 | `lab/codec.go` | Opus on its own |
 | `lab/floor.go` | The least delay each network allows |
 
 ## What it needs
 
-- `vendor/LiveKitWebRTC.framework`, the macOS part of release 150.7871.08 of livekit/webrtc-xcframework, which is WebRTC
-  M150 under other names. A stand-in until there is a build of our own. `vendor/` is not in git and must stay out.
+- The libraries in `vendor/`, which [`webrtc/build.sh`](../webrtc) makes. `vendor/` is not in git and must stay out.
 - Go, Homebrew's `opus` for `lab/codec.go`, and `ffmpeg` for `signal/make.sh`, which makes the test speech on first use.
   The speech is not in git: Apple licenses what its voices say for personal use only.
 
+- For the two listening columns: [ViSQOL](https://github.com/google/visqol), the Python version in its `jax` folder. Set
+  `VISQOL` to the path of its `visqol-jax` command. Without it the columns say "not asked". It makes a sweep about twice as
+  long, because it runs after the calls.
+
+## How the sound is judged
+
+- *Listening* is a score from 1 to 5 that ViSQOL predicts, 1 for bad and 5 for excellent. The first column looks at speech
+  up to 8 kHz, the second at the whole band. Two pieces of 9 s from each direction of each call, from the same places in
+  the speech for every setting. Identical files get 4.6 to 4.7, Opus alone 4.4 to 4.5.
+- *STOI* says whether words stay clear, from 0 to 1. It hardly moves for damage that one can hear.
+- *Concealed* is the share of sound that was made up because the real one was not there in time.
+
 ## How the time is taken
 
-- The fake microphone speaks on a fixed 10 ms grid and the fake speaker plays on another. Both grids use the one
-  hardware clock that the relay also uses.
-- Sample `n` counts as spoken when a real microphone would have picked it up, so the 10 ms it takes to fill a block is
+- The fake microphone speaks on a fixed grid and the fake speaker plays on another. Both grids use the one hardware clock
+  that the relay also uses. Their step is the sound block of the phone: 10 ms, or 2.5 ms with the settings that ship.
+- Sample `n` counts as spoken when a real microphone would have picked it up, so the time it takes to fill a block is
   part of the delay. Sample `k` counts as heard when its block starts to play.
 - The delay of each 40 ms window of speech is the shift at which heard and said match best.
 - Two phones' clocks sit anywhere against each other, which moves the delay by up to 10 ms. The runs spread evenly over
@@ -57,6 +74,9 @@ A sweep takes about one core.
   one frame plus 5 ms late. The table shows how often (`redone`).
 - The same seed gives the same network, not the same delay. WebRTC's jitter buffer settles in a different place each
   time, often 15 ms apart. `single runs` shows the range. Compare the `mean` column, which repeats within about 2 ms.
-- `buffer` in the tables is what WebRTC's older statistics say the jitter buffer holds, asked every 97 ms.
+- Networks with a measured line replay what real packets took, one after the other, each call from another place in the
+  list. A packet never overtakes another. The list has one value for each 10 ms, so packets in the same 10 ms share it.
+- `buffer` in the tables is what WebRTC's older statistics say the jitter buffer holds, asked every 97 ms. Our own player
+  says exactly how long packets waited.
   `not explained` is the measured total minus all the parts, so it is the error of the split.
 - The sound hardware of a phone is not in any number here.
