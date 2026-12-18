@@ -1,0 +1,312 @@
+diff --git a/api/audio/audio_frame.h b/api/audio/audio_frame.h
+index 095db19..baa133e 100644
+--- a/api/audio/audio_frame.h
++++ b/api/audio/audio_frame.h
+@@ -25,12 +25,9 @@
+ 
+ namespace webrtc {
+ 
+-// Default webrtc buffer size in milliseconds.
+-constexpr size_t kDefaultAudioBufferLengthMs = 10u;
+-
+-// Default total number of audio buffers per second based on the default length.
+-constexpr size_t kDefaultAudioBuffersPerSec =
+-    1000u / kDefaultAudioBufferLengthMs;
++// 2.5 ms, the shortest packet Opus can make. Sound waits in here until a block
++// is full, so a short block is a short wait. Was 10 ms.
++constexpr size_t kDefaultAudioBuffersPerSec = 400u;
+ 
+ // Returns the number of samples a buffer needs to hold for ~10ms of a single
+ // audio channel at a given sample rate.
+diff --git a/api/audio_codecs/audio_encoder.cc b/api/audio_codecs/audio_encoder.cc
+index 3fef371..ea4bac6 100644
+--- a/api/audio_codecs/audio_encoder.cc
++++ b/api/audio_codecs/audio_encoder.cc
+@@ -49,7 +49,7 @@ AudioEncoder::EncodedInfo AudioEncoder::Encode(uint32_t rtp_timestamp,
+                                                Buffer* encoded) {
+   TRACE_EVENT0("webrtc", "AudioEncoder::Encode");
+   RTC_CHECK_EQ(audio.size(),
+-               static_cast<size_t>(NumChannels() * SampleRateHz() / 100));
++               static_cast<size_t>(NumChannels() * SampleRateHz() / 400));
+ 
+   const size_t old_size = encoded->size();
+   EncodedInfo info = EncodeImpl(rtp_timestamp, audio, encoded);
+diff --git a/api/audio_codecs/opus/audio_encoder_opus_config.cc b/api/audio_codecs/opus/audio_encoder_opus_config.cc
+index 3e80a60..4abe97b 100644
+--- a/api/audio_codecs/opus/audio_encoder_opus_config.cc
++++ b/api/audio_codecs/opus/audio_encoder_opus_config.cc
+@@ -18,7 +18,9 @@ const int AudioEncoderOpusConfig::kDefaultLowRateComplexity =
+     WEBRTC_OPUS_VARIABLE_COMPLEXITY ? 9 : kDefaultComplexity;
+ 
+ bool AudioEncoderOpusConfig::IsOk() const {
+-  if (frame_size_ms <= 0 || frame_size_ms % 10 != 0)
++  // 3 stands for 2.5 ms, rounded up like ptime in RFC 7587.
++  if (frame_size_ms != 3 && frame_size_ms != 5 &&
++      (frame_size_ms <= 0 || frame_size_ms % 10 != 0))
+     return false;
+   if (sample_rate_hz != 16000 && sample_rate_hz != 48000) {
+     // Unsupported input sample rate. (libopus supports a few other rates as
+diff --git a/audio/audio_state.cc b/audio/audio_state.cc
+index a489132..92300a2 100644
+--- a/audio/audio_state.cc
++++ b/audio/audio_state.cc
+@@ -38,7 +38,9 @@ namespace internal {
+ AudioState::AudioState(const AudioState::Config& config)
+     : config_(config),
+       audio_transport_(config_.audio_mixer.get(),
+-                       config_.audio_processing.get(),
++                       // It needs 10 ms at a time. The phone's own echo
++                       // cancelling does the work instead.
++                       /*audio_processing=*/nullptr,
+                        config_.async_audio_processing_factory.get()) {
+   RTC_DCHECK(config_.audio_mixer);
+   RTC_DCHECK(config_.audio_device_module);
+diff --git a/audio/audio_transport_impl.cc b/audio/audio_transport_impl.cc
+index cd83fd9..7b4df7c 100644
+--- a/audio/audio_transport_impl.cc
++++ b/audio/audio_transport_impl.cc
+@@ -83,7 +83,7 @@ void Resample(const AudioFrame& frame,
+   TRACE_EVENT2("webrtc", "Resample", "frame sample rate", frame.sample_rate_hz_,
+                "destination_sample_rate", destination_sample_rate);
+   const size_t target_number_of_samples_per_channel =
+-      SampleRateToDefaultChannelSize(destination_sample_rate);
++      SamplesPerChannel(destination);
+   RTC_DCHECK_EQ(NumChannels(destination), frame.num_channels_);
+   RTC_DCHECK_EQ(SamplesPerChannel(destination),
+                 target_number_of_samples_per_channel);
+@@ -232,6 +232,8 @@ int32_t AudioTransportImpl::NeedMorePlayData(const size_t nSamples,
+   RTC_DCHECK_LE(nBytesPerSample * nSamples * nChannels,
+                 AudioFrame::kMaxDataSizeBytes);
+ 
++  mixed_frame_.samples_per_channel_ =
++      nSamples * AudioProcessing::kSampleRate48kHz / samplesPerSec;
+   mixer_->Mix(nChannels, &mixed_frame_);
+   *elapsed_time_ms = mixed_frame_.elapsed_time_ms_;
+   *ntp_time_ms = mixed_frame_.ntp_time_ms_;
+diff --git a/audio/channel_receive.cc b/audio/channel_receive.cc
+index 2f892c4..35b2932 100644
+--- a/audio/channel_receive.cc
++++ b/audio/channel_receive.cc
+@@ -91,8 +91,6 @@ namespace voe {
+ 
+ namespace {
+ 
+-constexpr double kAudioSampleDurationSeconds = 0.01;
+-
+ // Video Sync.
+ constexpr TimeDelta kVoiceEngineMinMinPlayoutDelay = TimeDelta::Zero();
+ constexpr TimeDelta kVoiceEngineMaxMinPlayoutDelay = TimeDelta::Seconds(10);
+@@ -477,7 +475,9 @@ AudioMixer::Source::AudioFrameInfo ChannelReceive::GetAudioFrameWithInfo(
+   // TODO(henrik.lundin) Use the `muted` information here too.
+   // TODO(deadbeef): Use RmsLevel for `output_audio_level_` (see
+   // https://crbug.com/webrtc/7517).
+-  output_audio_level_.ComputeLevel(*audio_frame, kAudioSampleDurationSeconds);
++  output_audio_level_.ComputeLevel(
++      *audio_frame, static_cast<double>(audio_frame->samples_per_channel_) /
++                        audio_frame->sample_rate_hz_);
+ 
+   if (capture_start_rtp_time_stamp_ < 0 && audio_frame->timestamp_ != 0) {
+     // The first frame with a valid rtp timestamp.
+diff --git a/audio/channel_send.cc b/audio/channel_send.cc
+index 591b769..83fe325 100644
+--- a/audio/channel_send.cc
++++ b/audio/channel_send.cc
+@@ -935,7 +935,8 @@ void ChannelSend::ProcessAndEncodeAudio(
+           return;
+         }
+         bitrate_accountant_.UpdateBpsEstimate(DataSize::Bytes(encoded_bytes),
+-                                              TimeDelta::Millis(10));
++                                              TimeDelta::Seconds(1) /
++                                                  kDefaultAudioBuffersPerSec);
+       });
+ }
+ 
+diff --git a/modules/audio_coding/acm2/audio_coding_module.cc b/modules/audio_coding/acm2/audio_coding_module.cc
+index 784ceb0..b3bfbf1 100644
+--- a/modules/audio_coding/acm2/audio_coding_module.cc
++++ b/modules/audio_coding/acm2/audio_coding_module.cc
+@@ -370,7 +370,7 @@ int AudioCodingModuleImpl::Add10MsDataInternal(const AudioFrame& audio_frame,
+   }
+ 
+   // If the length and frequency matches. We currently just support raw PCM.
+-  if (static_cast<size_t>(audio_frame.sample_rate_hz_ / 100) !=
++  if (SampleRateToDefaultChannelSize(audio_frame.sample_rate_hz_) !=
+       audio_frame.samples_per_channel_) {
+     RTC_LOG(LS_ERROR)
+         << "Cannot Add 10 ms audio, input frequency and length doesn't match";
+diff --git a/modules/audio_coding/codecs/opus/audio_encoder_opus.cc b/modules/audio_coding/codecs/opus/audio_encoder_opus.cc
+index 451fe8b..85c0b7f 100644
+--- a/modules/audio_coding/codecs/opus/audio_encoder_opus.cc
++++ b/modules/audio_coding/codecs/opus/audio_encoder_opus.cc
+@@ -73,10 +73,10 @@ constexpr int kDefaultMaxPlaybackRate = 48000;
+ // These two lists must be sorted from low to high
+ #if WEBRTC_OPUS_SUPPORT_120MS_PTIME
+ constexpr std::array kANASupportedFrameLengths = {20, 40, 60, 120};
+-constexpr std::array kOpusSupportedFrameLengths = {10, 20, 40, 60, 120};
++constexpr std::array kOpusSupportedFrameLengths = {3, 5, 10, 20, 40, 60, 120};
+ #else
+ constexpr std::array kANASupportedFrameLengths = {20, 40, 60};
+-constexpr std::array kOpusSupportedFrameLengths = {10, 20, 40, 60};
++constexpr std::array kOpusSupportedFrameLengths = {3, 5, 10, 20, 40, 60};
+ #endif
+ 
+ // PacketLossFractionSmoother uses an exponential filter with a time constant
+@@ -591,12 +591,10 @@ AudioEncoder::EncodedInfo AudioEncoderOpusImpl::EncodeImpl(
+     first_timestamp_in_buffer_ = rtp_timestamp;
+ 
+   input_buffer_.insert(input_buffer_.end(), audio.begin(), audio.end());
+-  if (input_buffer_.size() <
+-      (Num10msFramesPerPacket() * SamplesPer10msFrame())) {
++  if (input_buffer_.size() < SamplesPerPacket()) {
+     return EncodedInfo();
+   }
+-  RTC_CHECK_EQ(input_buffer_.size(),
+-               Num10msFramesPerPacket() * SamplesPer10msFrame());
++  RTC_CHECK_EQ(input_buffer_.size(), SamplesPerPacket());
+ 
+   const size_t max_encoded_bytes = SufficientOutputBufferSize();
+   EncodedInfo info;
+@@ -634,11 +632,15 @@ AudioEncoder::EncodedInfo AudioEncoderOpusImpl::EncodeImpl(
+ }
+ 
+ size_t AudioEncoderOpusImpl::Num10msFramesPerPacket() const {
+-  return static_cast<size_t>(CheckedDivExact(config_.frame_size_ms, 10));
++  return static_cast<size_t>((config_.frame_size_ms + 9) / 10);
+ }
+ 
+-size_t AudioEncoderOpusImpl::SamplesPer10msFrame() const {
+-  return CheckedDivExact(config_.sample_rate_hz, 100) * config_.num_channels;
++size_t AudioEncoderOpusImpl::SamplesPerPacket() const {
++  // 3 stands for 2.5 ms, see AudioEncoderOpusConfig::IsOk.
++  const int tenths =
++      config_.frame_size_ms == 3 ? 25 : config_.frame_size_ms * 10;
++  return CheckedDivExact(config_.sample_rate_hz * tenths, 10000) *
++         config_.num_channels;
+ }
+ 
+ size_t AudioEncoderOpusImpl::SufficientOutputBufferSize() const {
+@@ -666,7 +668,7 @@ bool AudioEncoderOpusImpl::RecreateEncoderInstance() {
+   if (inst_)
+     RTC_CHECK_EQ(0, WebRtcOpus_EncoderFree(inst_));
+   input_buffer_.clear();
+-  input_buffer_.reserve(Num10msFramesPerPacket() * SamplesPer10msFrame());
++  input_buffer_.reserve(SamplesPerPacket());
+   RTC_CHECK_EQ(0, WebRtcOpus_EncoderCreate(
+                       &inst_, config_.num_channels,
+                       config_.application ==
+diff --git a/modules/audio_coding/codecs/opus/audio_encoder_opus.h b/modules/audio_coding/codecs/opus/audio_encoder_opus.h
+index 6900e0e..04f4879 100644
+--- a/modules/audio_coding/codecs/opus/audio_encoder_opus.h
++++ b/modules/audio_coding/codecs/opus/audio_encoder_opus.h
+@@ -136,7 +136,7 @@ class AudioEncoderOpusImpl final : public AudioEncoder {
+   static AudioCodecInfo QueryAudioEncoder(const AudioEncoderOpusConfig& config);
+ 
+   size_t Num10msFramesPerPacket() const;
+-  size_t SamplesPer10msFrame() const;
++  size_t SamplesPerPacket() const;
+   size_t SufficientOutputBufferSize() const;
+   bool RecreateEncoderInstance(AudioEncoderOpusConfig config);
+   bool RecreateEncoderInstance();
+diff --git a/modules/audio_device/fine_audio_buffer.cc b/modules/audio_device/fine_audio_buffer.cc
+index 04cf671..cc98529 100644
+--- a/modules/audio_device/fine_audio_buffer.cc
++++ b/modules/audio_device/fine_audio_buffer.cc
+@@ -15,6 +15,7 @@
+ #include <optional>
+ #include <span>
+ 
++#include "api/audio/audio_frame.h"
+ #include "modules/audio_device/audio_device_buffer.h"
+ #include "rtc_base/checks.h"
+ #include "rtc_base/logging.h"
+@@ -27,7 +28,8 @@ FineAudioBuffer::FineAudioBuffer(AudioDeviceBuffer* audio_device_buffer)
+       playout_samples_per_channel_10ms_(dchecked_cast<size_t>(
+           audio_device_buffer->PlayoutSampleRate() * 10 / 1000)),
+       record_samples_per_channel_10ms_(dchecked_cast<size_t>(
+-          audio_device_buffer->RecordingSampleRate() * 10 / 1000)),
++          audio_device_buffer->RecordingSampleRate() /
++          kDefaultAudioBuffersPerSec)),
+       playout_channels_(audio_device_buffer->PlayoutChannels()),
+       record_channels_(audio_device_buffer->RecordingChannels()) {
+   RTC_DCHECK(audio_device_buffer_);
+@@ -67,26 +69,23 @@ bool FineAudioBuffer::IsReadyForRecord() const {
+ void FineAudioBuffer::GetPlayoutData(std::span<int16_t> audio_buffer,
+                                      int playout_delay_ms) {
+   RTC_DCHECK(IsReadyForPlayout());
+-  // Ask WebRTC for new data in chunks of 10ms until we have enough to
+-  // fulfill the request. It is possible that the buffer already contains
+-  // enough samples from the last round.
++  // Ask for exactly what the speaker needs now. A fixed 10 ms would fetch sound
++  // that then waits in here for its turn.
++  const size_t samples_per_channel = audio_buffer.size() / playout_channels_;
+   while (playout_buffer_.size() < audio_buffer.size()) {
+-    // Get 10ms decoded audio from WebRTC. The ADB knows about number of
++    // Get decoded audio from WebRTC. The ADB knows about number of
+     // channels; hence we can ask for number of samples per channel here.
+-    if (audio_device_buffer_->RequestPlayoutData(
+-            playout_samples_per_channel_10ms_) ==
+-        static_cast<int32_t>(playout_samples_per_channel_10ms_)) {
+-      // Append 10ms to the end of the local buffer taking number of channels
++    if (audio_device_buffer_->RequestPlayoutData(samples_per_channel) ==
++        static_cast<int32_t>(samples_per_channel)) {
++      // Append it to the end of the local buffer taking number of channels
+       // into account.
+-      const size_t num_elements_10ms =
+-          playout_channels_ * playout_samples_per_channel_10ms_;
++      const size_t num_elements = playout_channels_ * samples_per_channel;
+       const size_t written_elements = playout_buffer_.AppendData(
+-          num_elements_10ms, [&](std::span<int16_t> buf) {
+-            const size_t samples_per_channel_10ms =
+-                audio_device_buffer_->GetPlayoutData(buf.data());
+-            return playout_channels_ * samples_per_channel_10ms;
++          num_elements, [&](std::span<int16_t> buf) {
++            return playout_channels_ *
++                   audio_device_buffer_->GetPlayoutData(buf.data());
+           });
+-      RTC_DCHECK_EQ(num_elements_10ms, written_elements);
++      RTC_DCHECK_EQ(num_elements, written_elements);
+     } else {
+       // Provide silence if AudioDeviceBuffer::RequestPlayoutData() fails.
+       // Can e.g. happen when an AudioTransport has not been registered.
+diff --git a/modules/audio_mixer/audio_mixer_impl.cc b/modules/audio_mixer/audio_mixer_impl.cc
+index e961279..f725767 100644
+--- a/modules/audio_mixer/audio_mixer_impl.cc
++++ b/modules/audio_mixer/audio_mixer_impl.cc
+@@ -104,6 +104,15 @@ void AudioMixerImpl::Mix(size_t number_of_channels,
+       std::span<const int>(helper_containers_->preferred_rates.data(),
+                            number_of_streams));
+ 
++  // The caller says how many samples it needs, and every source gives that many.
++  if (audio_frame_for_mixing->samples_per_channel_ == 0) {
++    audio_frame_for_mixing->SetSampleRateAndChannelSize(output_frequency);
++  }
++  for (auto& source : audio_source_list_) {
++    source->audio_frame.sample_rate_hz_ = output_frequency;
++    source->audio_frame.samples_per_channel_ =
++        audio_frame_for_mixing->samples_per_channel_;
++  }
+   frame_combiner_.Combine(GetAudioFromSources(output_frequency),
+                           number_of_channels, output_frequency,
+                           number_of_streams, audio_frame_for_mixing);
+diff --git a/modules/audio_mixer/frame_combiner.cc b/modules/audio_mixer/frame_combiner.cc
+index 7fd5caf..5b88d3b 100644
+--- a/modules/audio_mixer/frame_combiner.cc
++++ b/modules/audio_mixer/frame_combiner.cc
+@@ -38,7 +38,7 @@ void SetAudioFrameFields(std::span<const AudioFrame* const> mix_list,
+                          size_t /* number_of_streams */,
+                          AudioFrame* audio_frame_for_mixing) {
+   const size_t samples_per_channel =
+-      SampleRateToDefaultChannelSize(sample_rate);
++      audio_frame_for_mixing->samples_per_channel_;
+ 
+   // TODO(minyue): Issue bugs.webrtc.org/3390.
+   // Audio frame timestamp. The 'timestamp_' field is set to dummy
+@@ -151,7 +151,7 @@ void FrameCombiner::Combine(std::span<AudioFrame* const> mix_list,
+   SetAudioFrameFields(mix_list, number_of_channels, sample_rate,
+                       number_of_streams, audio_frame_for_mixing);
+ 
+-  size_t samples_per_channel = SampleRateToDefaultChannelSize(sample_rate);
++  size_t samples_per_channel = audio_frame_for_mixing->samples_per_channel_;
+ 
+ #if RTC_DCHECK_IS_ON
+   for (const auto* frame : mix_list) {
