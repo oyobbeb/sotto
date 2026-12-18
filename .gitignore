@@ -1,0 +1,5 @@
+vendor/
+out/
+bin/
+.DS_Store
+signal/speech.*

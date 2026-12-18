@@ -1,0 +1,7 @@
+{
+  "frame_ms": 10,
+  "opus_fmtp": "minptime=10;useinbandfec=1",
+  "bandwidth_estimation": false,
+  "field_trials": "WebRTC-Audio-NetEqDelayManagerConfig/quantile:0.80,forget_factor:0.95,resample_interval_ms:100,use_reorder_optimizer:false/",
+  "webrtc_changes": ["step5", "slack5", "start20", "low"]
+}
