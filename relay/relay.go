@@ -9,24 +9,23 @@ package relay
 
 import (
 	"net"
-	"net/netip"
 	"sync/atomic"
 )
 
 type Relay struct {
 	side [2]struct {
-		conn *net.UDPConn
-		peer atomic.Pointer[netip.AddrPort]
+		conn net.PacketConn
+		peer atomic.Pointer[net.Addr]
 		hook Hook
 	}
 }
 
-// Hook gets each packet that came in on one socket, with its control data, in place of the direct way out. It may call
-// send later, or never. packet is only valid until it returns.
-type Hook func(packet, control []byte, send func([]byte))
+// Hook gets each packet that came in on one socket, in place of the direct way out. It may call send later, or never.
+// packet is only valid until it returns.
+type Hook func(packet []byte, send func([]byte))
 
 // Run starts forwarding between two open sockets, until Close. A nil hook forwards at once.
-func Run(conn [2]*net.UDPConn, hook [2]Hook) *Relay {
+func Run(conn [2]net.PacketConn, hook [2]Hook) *Relay {
 	r := &Relay{}
 	for i := range r.side {
 		r.side[i].conn, r.side[i].hook = conn[i], hook[i]
@@ -35,8 +34,6 @@ func Run(conn [2]*net.UDPConn, hook [2]Hook) *Relay {
 	go r.forward(1)
 	return r
 }
-
-func (r *Relay) Port(side int) int { return r.side[side].conn.LocalAddr().(*net.UDPAddr).Port }
 
 func (r *Relay) Close() {
 	r.side[0].conn.Close()
@@ -47,12 +44,12 @@ func (r *Relay) forward(from int) {
 	in, out := &r.side[from], &r.side[1-from]
 	send := func(p []byte) {
 		if to := out.peer.Load(); to != nil {
-			out.conn.WriteToUDPAddrPort(p, *to)
+			out.conn.WriteTo(p, *to)
 		}
 	}
-	buf, control := make([]byte, 2048), make([]byte, 128)
+	buf := make([]byte, 2048)
 	for {
-		n, cn, _, addr, err := in.conn.ReadMsgUDPAddrPort(buf, control)
+		n, addr, err := in.conn.ReadFrom(buf)
 		if err != nil {
 			return
 		}
@@ -60,7 +57,7 @@ func (r *Relay) forward(from int) {
 			in.peer.Store(&addr)
 		}
 		if in.hook != nil {
-			in.hook(buf[:n], control[:cn], send)
+			in.hook(buf[:n], send)
 		} else {
 			send(buf[:n])
 		}

@@ -64,6 +64,7 @@ type meta struct {
 type Direction struct {
 	Delay                []float64 // mouth to ear for each 20 ms window with speech, ms
 	At                   []float64 // when, s from the start
+	Early                float64   // median delay in the first 3 s after connecting, ms
 	Match                float64   // mean waveform match, a check on the ruler
 	Found                float64   // share of speech windows where a delay was found
 	Stoi                 float64
@@ -108,6 +109,7 @@ func record() error {
 		return err
 	}
 	dir := c.dir()
+	os.RemoveAll(dir) // a stopped run leaves its sockets behind
 	os.MkdirAll(dir, 0o755)
 	args := []string{"out=" + dir, fmt.Sprint("seconds=", c.Seconds), fmt.Sprint("phase_ms=", c.PhaseMs)}
 	var links [2]*Link
@@ -117,22 +119,22 @@ func record() error {
 		for i := range links {
 			links[i] = NewLink(c.Profile, c.Seed*2+uint64(i), c.Seconds+5)
 		}
-		relay, err := emulate(links)
-		if err != nil {
+		if err := emulate(links, dir); err != nil {
 			return err
 		}
 		if c.Pcm {
 			args = append(args, "direct=0")
 		}
-		args = append(args, fmt.Sprint("port_a=", relay.Port(0)), fmt.Sprint("port_b=", relay.Port(1)),
+		args = append(args, fmt.Sprint("port_a=", ports[0]), fmt.Sprint("port_b=", ports[1]),
 			fmt.Sprint("ptime=", c.Config.Ptime))
 	}
 	for k, v := range c.Config.Args {
 		args = append(args, k+"="+v)
 	}
 	cmd := exec.Command("bin/bench", args...)
+	cmd.Env = append(os.Environ(), "BENCH_SOCKETS="+dir)
 	if c.Config.Build != "" {
-		cmd.Env = append(os.Environ(), "DYLD_FRAMEWORK_PATH="+buildDir(c.Config.Build))
+		cmd.Env = append(cmd.Env, "DYLD_FRAMEWORK_PATH="+buildDir(c.Config.Build))
 	}
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	go func() { // threads come and go, so keep at it
@@ -209,9 +211,18 @@ func (c Call) direction(m meta, mouth, ear sideMeta, i int, wav, heard []float32
 	// Sample k starts to sound at T0 + PlayPhase + k/48 kHz.
 	fixed := float64(ear.PlayPhaseNs-mouth.CapPhaseNs)/1e6 + ioMs
 	from, to := (warmup+int(m.ConnectedAt))*rate, len(heard)-rate/2
-	h := track(said, heard, from, to, int(-fixed*rate/1000), 900*rate/1000)
+	find := func(from, to int) []Heard { return track(said, heard, from, to, int(-fixed*rate/1000), 900*rate/1000) }
+	h := find(from, to)
 
 	var d Direction
+	var early []float64
+	begin := int(m.ConnectedAt * rate)
+	for _, w := range find(begin, begin+3*rate) {
+		early = append(early, w.Lag*1000/rate+fixed)
+	}
+	if len(early) > 0 {
+		d.Early = quantile(early, .5)
+	}
 	speech := 0
 	for k := from; k+winLen < to; k += winHop {
 		if rms(heard[k:k+winLen]) >= quiet {

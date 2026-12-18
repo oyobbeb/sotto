@@ -5,18 +5,17 @@ over an emulated network. Run it from the top folder. Each run writes its tables
 
 ```
 ./run.sh ruler       # 15 s. Proves the measuring tool on delays known beforehand. Fails above 0.1 ms error
-./run.sh quick       # 30 s. Two settings on three networks
+./run.sh quick       # 35 s. Two settings on three networks
 ./run.sh codec       # 25 s. Opus alone: look-ahead and quality, also in modes WebRTC does not offer
 ./run.sh floor       # 1 s. Arithmetic, no calls: the least delay each network allows
-./run.sh settings    # 9 min. One setting at a time, all reachable from an app
-./run.sh source      # 5 min. Numbers inside WebRTC changed, which needs a build of our own
-./run.sh networks    # 12 min. The best settings on every network
-./run.sh processing  # 2 min. What WebRTC's own echo cancelling and noise suppression cost
-./run.sh full        # all of it, 30 to 40 min
+./run.sh processing  # 1 min. What WebRTC's own echo cancelling and noise suppression cost
+./run.sh source      # 6 min. Numbers inside WebRTC changed, which needs a build of our own
+./run.sh settings    # 7 min. One setting at a time, all reachable from an app
+./run.sh networks    # 15 min. The best settings on every network
+./run.sh full        # all of it, about 30 min
 ```
 
-A sweep gives wrong delays on a busy Mac, so calls that were disturbed are repeated. Next to another heavy job it can
-take twice as long.
+A sweep takes about one core.
 
 `DBG=1` prints why a call was repeated. `KEEP=1` keeps the recorded sound in `out/`.
 
@@ -25,7 +24,7 @@ take twice as long.
 | file | what it does |
 |---|---|
 | `bench/main.m` | Two WebRTC peers in one process, each with a fake sound card. No real microphone or speaker is opened |
-| `bench/qos.c` | Keeps other work on the Mac from holding up WebRTC's threads |
+| `bench/shim.c` | Sits between WebRTC and macOS, so that other work on the Mac does not count as delay |
 | `lab/link.go` | Delay, jitter and loss from a seed, hooked into the relay. Same seed, same network |
 | `lab/call.go` | Runs one call and splits its delay into parts |
 | `lab/audio.go` | Finds the delay by matching what was heard with what was said. Also STOI, written from the 2011 paper |
@@ -50,9 +49,13 @@ take twice as long.
 - The delay of each 40 ms window of speech is the shift at which heard and said match best.
 - Two phones' clocks sit anywhere against each other, which moves the delay by up to 10 ms. The runs spread evenly over
   those positions.
-- Nothing from the first 6 s counts. ICE, DTLS and the jitter buffer are still settling then.
+- Nothing from the first 6 s counts, apart from the `first 3 s` column. The jitter buffer is still settling then.
+- Packets travel over Unix sockets, which WebRTC takes for UDP. On UDP loopback macOS held single packets for up to
+  27 ms while other programs ran. On Unix sockets the worst was 0.03 ms.
 - A call is thrown away and repeated when an audio tick or the relay ran more than 3 ms late, or a packet left more than
   one frame plus 5 ms late. The table shows how often (`redone`).
+- The same seed gives the same network, not the same delay. WebRTC's jitter buffer settles in a different place each
+  time, up to 15 ms apart on one network. `single runs` shows the range, and only averages over many calls compare.
 - `buffer` in the tables is what WebRTC's older statistics say the jitter buffer holds, asked every 97 ms.
   `not explained` is the measured total minus all the parts, so it is the error of the split.
 - The sound hardware of a phone is not in any number here.

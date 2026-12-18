@@ -7,32 +7,32 @@ import (
 )
 
 func TestHidesCallersFromEachOther(t *testing.T) {
-	open := func() *net.UDPConn {
-		c, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	open := func() net.PacketConn {
+		c, err := net.ListenPacket("udp4", "127.0.0.1:0")
 		if err != nil {
 			t.Fatal(err)
 		}
 		return c
 	}
-	r := Run([2]*net.UDPConn{open(), open()}, [2]Hook{})
+	sides := [2]net.PacketConn{open(), open()}
+	r := Run(sides, [2]Hook{})
 	defer r.Close()
-	at := func(side int) *net.UDPAddr { return &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: r.Port(side)} }
 	a, b := open(), open()
 	defer a.Close()
 	defer b.Close()
-	a.WriteToUDP([]byte("hello"), at(0))
-	b.WriteToUDP([]byte("hello"), at(1))
+	a.WriteTo([]byte("hello"), sides[0].LocalAddr())
+	b.WriteTo([]byte("hello"), sides[1].LocalAddr())
 	time.Sleep(50 * time.Millisecond) // both sides are known to the relay now
-	a.WriteToUDP([]byte("voice"), at(0))
+	a.WriteTo([]byte("voice"), sides[0].LocalAddr())
 	b.SetReadDeadline(time.Now().Add(time.Second))
 	buf := make([]byte, 100)
 	for {
-		n, from, err := b.ReadFromUDP(buf)
+		n, from, err := b.ReadFrom(buf)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if from.Port != r.Port(1) {
-			t.Fatalf("B sees port %d, want the relay's %d", from.Port, r.Port(1))
+		if from.String() != sides[1].LocalAddr().String() {
+			t.Fatalf("B sees %v, want the relay's %v", from, sides[1].LocalAddr())
 		}
 		if string(buf[:n]) == "voice" {
 			return

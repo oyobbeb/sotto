@@ -18,6 +18,7 @@ type Row struct {
 	Thrown          int // calls repeated because this Mac stalled
 	Median, P95     float64
 	Lo, Hi          float64 // lowest and highest median of a single direction
+	Early           float64 // median over the first 3 s of a call
 	Concealed       float64
 	Stretched       float64
 	Target          float64
@@ -101,6 +102,7 @@ func sweep(name string, jobs []job, calls, seconds, parallel int) ([]Row, error)
 				row.Runs++
 				all = append(all, d.Delay...)
 				med = append(med, quantile(d.Delay, .5))
+				row.Early += d.Early
 				row.Concealed += d.Concealed
 				row.Stretched += d.Stretched
 				row.Target += d.Target
@@ -118,7 +120,7 @@ func sweep(name string, jobs []job, calls, seconds, parallel int) ([]Row, error)
 			continue
 		}
 		n := float64(row.Runs)
-		for _, p := range append(row.Split.parts(), &row.Concealed, &row.Stretched, &row.Target, &row.Stoi, &row.Kbps, &row.Match, &row.Found) {
+		for _, p := range append(row.Split.parts(), &row.Early, &row.Concealed, &row.Stretched, &row.Target, &row.Stoi, &row.Kbps, &row.Match, &row.Found) {
 			*p /= n
 		}
 		row.Median, row.P95 = quantile(all, .5), quantile(all, .95)
@@ -142,15 +144,15 @@ func (s *Split) parts() []*float64 {
 
 func table(rows []Row) string {
 	var b strings.Builder
-	b.WriteString("| network | setting | median ms | p95 ms | single runs | concealed % | stretched % | STOI (worst) | wire kbps | frame | codec | send | network | buffer | not explained | mean | target | redone |\n")
-	b.WriteString("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n")
+	b.WriteString("| network | setting | median ms | p95 ms | single runs | first 3 s | concealed % | stretched % | STOI (worst) | wire kbps | frame | codec | send | network | buffer | not explained | mean | target | redone |\n")
+	b.WriteString("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n")
 	for _, r := range rows {
 		s := r.Split
-		fmt.Fprintf(&b, "| %s | %s | **%.1f** | %.1f | %.0f to %.0f | %.2f | %.2f | %.3f (%.3f) | %.0f | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.0f | %d |\n",
-			r.Profile, r.Config, r.Median, r.P95, r.Lo, r.Hi, 100*r.Concealed, 100*r.Stretched, r.Stoi, r.StoiLo, r.Kbps,
+		fmt.Fprintf(&b, "| %s | %s | **%.1f** | %.1f | %.0f to %.0f | %.0f | %.2f | %.2f | %.3f (%.3f) | %.0f | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.0f | %d |\n",
+			r.Profile, r.Config, r.Median, r.P95, r.Lo, r.Hi, r.Early, 100*r.Concealed, 100*r.Stretched, r.Stoi, r.StoiLo, r.Kbps,
 			s.Framing, s.Look, s.Send, s.Net, s.Buffer, s.Rest, s.Total, r.Target, r.Thrown)
 		if math.Abs(r.Found-1) > 0.05 {
-			fmt.Fprintf(&b, "| | ^ delay found in only %.0f%% of speech | | | | | | | | | | | | | | | | |\n", 100*r.Found)
+			fmt.Fprintf(&b, "| | ^ delay found in only %.0f%% of speech | | | | | | | | | | | | | | | | | |\n", 100*r.Found)
 		}
 	}
 	return b.String()

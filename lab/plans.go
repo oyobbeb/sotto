@@ -83,7 +83,7 @@ func settings() error {
 		cfg("phone buffer 2.7 ms", 10, "io=128"),
 		cfg("speaker clock +100 ppm", 10, "play_ppm=100"),
 		cfg("speaker clock -100 ppm", 10, "play_ppm=-100"),
-	}, "wired", "5g"), 4, 26, 6)
+	}, "wired", "5g"), 4, 26, 10)
 	return err
 }
 
@@ -98,7 +98,7 @@ func source() error {
 		built("5 ms steps, slack 5", "step5,slack5"),
 		built("5 ms steps, slack 5, start at 20", "step5,slack5,start20"),
 		lowDelay(true),
-	}, "wired", "5g"), 4, 26, 6)
+	}, "wired", "5g"), 8, 26, 10)
 	return err
 }
 
@@ -150,9 +150,12 @@ func withRed(c Config) Config {
 
 // networks takes the settings that matter over every network.
 func networks() error {
-	_, err := sweep("networks", cross([]Config{
-		stock, cfg("10 ms", 10), lowDelay(false), lowDelay(true), withRed(lowDelay(true)),
-	}, "ideal", "wired", "wifi", "5g", "lte", "lte-burst", "loss1", "loss3"), 4, 26, 6)
+	_, err := sweep("networks", append(cross([]Config{
+		stock, cfg("10 ms", 10), lowDelay(false), lowDelay(true),
+	}, "ideal", "wired", "wifi", "5g", "lte", "lte-burst", "loss1", "loss3"),
+		cross([]Config{ // what protects against loss, and at what price
+			cfg("10 ms, no FEC", 10, "fmtp=minptime=10;useinbandfec=0"), withRed(cfg("10 ms", 10)), withRed(lowDelay(true)),
+		}, "lte-burst", "loss1", "loss3")...), 8, 26, 10)
 	return err
 }
 
@@ -162,6 +165,6 @@ func processing() error {
 	for _, v := range []string{"", "hpf", "ns", "aec", "agc", "aec,ns,agc,hpf"} {
 		cs = append(cs, cfg("software: "+v, 10, "apm="+v, "mute_b=1"))
 	}
-	_, err := sweep("processing", cross(cs, "ideal"), 4, 22, 6)
+	_, err := sweep("processing", cross(cs, "ideal"), 4, 22, 10)
 	return err
 }

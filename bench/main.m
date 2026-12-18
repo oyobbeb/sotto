@@ -465,6 +465,9 @@ int main(int argc, char **argv) {
       ba = [[Pipe alloc] initWithPrefill:n];
       if (gArgs[@"port_a"]) {
         int fa = socket(AF_INET, SOCK_DGRAM, 0), fb = socket(AF_INET, SOCK_DGRAM, 0);
+        struct sockaddr_in any = {.sin_family = AF_INET, .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
+        bind(fa, (struct sockaddr *)&any, sizeof any);
+        bind(fb, (struct sockaddr *)&any, sizeof any);
         [Pipe join:ab to:ba sendFd:fa recvFd:fb port:[gArgs[@"port_a"] intValue]];
         [Pipe join:ba to:ab sendFd:fb recvFd:fa port:[gArgs[@"port_b"] intValue]];
       }

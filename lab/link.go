@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/binary"
+	"fmt"
 	"math"
 	"math/rand/v2"
 	"net"
@@ -72,7 +73,6 @@ type Packet struct {
 	TS      uint32
 	Size    int
 	In, Out int64 // ns
-	Read    int64 // when this process got to it
 	Due     int64 // when it should have gone out
 	Lost    bool
 }
@@ -98,15 +98,15 @@ func NewLink(p Profile, seed uint64, seconds int) *Link {
 		Log: make([]Packet, 0, seconds*110)}
 }
 
-// accept takes a packet that the kernel got at time now.
-func (l *Link) accept(data []byte, now int64) {
+func (l *Link) accept(data []byte) {
+	now := nowNs()
 	q := queued{data: data, due: now + int64(l.profile.Base*1e6), log: -1}
 	if seq, ts, ok := rtpHeader(data); ok {
 		if l.first == nil {
 			l.first = &ts
 		}
 		slot := int(int32(ts-*l.first)) / (48 * slotMs)
-		k := Packet{Seq: seq, TS: ts, Size: len(data), In: now, Read: nowNs()}
+		k := Packet{Seq: seq, TS: ts, Size: len(data), In: now}
 		if slot >= 0 && slot < len(l.weather.extra) {
 			q.due += int64(l.weather.extra[slot] * 1e6)
 			k.Lost = l.weather.lost[slot]
@@ -139,27 +139,31 @@ func (l *Link) deliver(send func([]byte)) {
 	}
 }
 
-// emulate runs the relay with a link in each direction.
-func emulate(links [2]*Link) (*relay.Relay, error) {
-	var conn [2]*net.UDPConn
+// ports are the relay's two sides as the callers know them. WebRTC refuses ports below 1024.
+var ports = [2]int{2001, 2002}
+
+// emulate runs the relay with a link in each direction. Its sockets are files in dir, see bench/shim.c.
+func emulate(links [2]*Link, dir string) error {
+	var conn [2]net.PacketConn
 	var hook [2]relay.Hook
 	for i, l := range links {
-		c, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+		c, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: fmt.Sprint(dir, "/", ports[i]), Net: "unixgram"})
 		if err != nil {
-			return nil, err
+			return err
 		}
-		stampArrivals(c)
+		c.SetReadBuffer(1 << 18)
 		conn[i] = c
 		started := false
-		hook[i] = func(packet, control []byte, send func([]byte)) {
+		hook[i] = func(packet []byte, send func([]byte)) {
 			if !started {
 				started = true
 				go l.deliver(send)
 			}
-			l.accept(append([]byte(nil), packet...), arrival(control))
+			l.accept(append([]byte(nil), packet...))
 		}
 	}
-	return relay.Run(conn, hook), nil
+	relay.Run(conn, hook)
+	return nil
 }
 
 // rtpHeader reads the fields SRTP leaves in the clear. ok is false for STUN, DTLS and RTCP, which share the port.
