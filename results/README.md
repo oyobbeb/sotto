@@ -79,14 +79,20 @@ One event in a quiet wired call ([table](events.md)). Delay is 2 to 4 s after it
 | Event | As it comes: silence, delay after | Changed values | Own player, 5 ms packets |
 |---|---|---|---|
 | Nothing | 77 ms | 41 ms | 28 ms |
-| Stall of 0.1 s | 0.08 s, 166 ms | 0.10 s, 49 ms | 0.11 s, 28 ms |
-| Stall of 0.6 s | 0.61 s, 663 ms | 0.63 s, 65 ms | 0.64 s, 28 ms |
-| Stall of 1.3 s | 1.35 s, 549 ms | 1.37 s, 613 ms | 1.38 s, 28 ms |
-| Way 30 ms longer for good | 0.02 s, 123 ms | 0.03 s, 92 ms | 0.14 s, 58 ms |
-| Way 100 ms longer for good | 0.08 s, 264 ms | 0.10 s, 232 ms | 0.22 s, 128 ms |
+| Stall of 0.1 s | 0.08 s, 166 ms | 0.10 s, 51 ms | 0.11 s, 28 ms |
+| Stall of 0.6 s | 0.61 s, 664 ms | 0.63 s, 231 ms | 0.64 s, 28 ms |
+| Stall of 1.3 s | 1.34 s, 450 ms | 1.37 s, 725 ms | 1.38 s, 28 ms |
+| Way 30 ms longer for good | 0.02 s, 125 ms | 0.03 s, 92 ms | 0.15 s, 58 ms |
+| Way 100 ms longer for good | 0.08 s, 264 ms | 0.11 s, 230 ms | 0.22 s, 128 ms |
+| The speaker stops for 0.1 s | none, 83 ms | none, 52 ms | none, 28 ms |
+| The speaker stops for 0.2 s | none, 141 ms | none, 57 ms | 0.01 s, 28 ms |
+| The speaker stops for 0.3 s | none, 160 ms | none, 78 ms | none, 28 ms |
 
 "Silence" is made-up sound, which fades out after a moment. The price for being back at once: WebRTC plays the words of a
 stall late, the player drops them.
+
+A phone's speaker stops when the sound moves from the earpiece to the loudspeaker. Up to build 0.1.0 the player needed 2 s to
+more than 12 to recover from that, since 0.1.1 it goes on where it was ([before and after](speaker-stops.md)).
 
 ## Over a real relay
 
@@ -150,5 +156,5 @@ Smaller findings:
 ## Tables
 
 [networks](networks.md) · [loss](loss.md) · [events](events.md) · [settings](settings.md) · [processing](processing.md) ·
-[codec](codec.md) · [floor](floor.md) · [quick](quick.md) · player: [late cost](player-late.md),
-[speaker block](player-block.md), [bitrate](player-bitrate.md), [two lines at once](player-ways.md)
+[codec](codec.md) · [floor](floor.md) · [quick](quick.md) · player: [speaker stops](speaker-stops.md),
+[late cost](player-late.md), [speaker block](player-block.md), [bitrate](player-bitrate.md), [two lines at once](player-ways.md)
