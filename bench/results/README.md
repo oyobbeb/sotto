@@ -118,9 +118,10 @@ calls, the range over single calls in brackets ([table](turn.md),
 - Not measured: phones, mobile networks, two callers at different places, another hour.
 
 **Connecting and ending** ([table](relay-facts.md)). From nothing to the first sound takes 132 ms (111 to 216) on this line,
-and 41 more to get a credential. In a call that is connected before it takes 26. A credential that runs out ends the call 75
-to 107 s later. A revoked one ends it when the call is 249 to 302 s old. New credentials in the middle of a call cannot be
-heard, unless the old line is gone: then 259 ms are missing (201 to 356).
+and 41 more to get a credential. In a call that is connected before it takes 26. A credential that runs out ends the call 68
+to 107 s later, and nobody gets in with it again. A revoked one ends it after 51 to 272 s, but the same two can connect again
+at once. New credentials in the middle of a call cannot be heard, unless the old line is gone: then 259 ms are missing (201
+to 356).
 
 ## What each step buys
 

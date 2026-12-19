@@ -633,6 +633,8 @@ int main(int argc, char **argv) {
       if (!pa) continue;
       [buffers addObject:@{@"t" : @(n * 0.097), @"a" : BufferNow(pa.pc), @"b" : BufferNow(pb.pc)}];
       if (n % 10 == 0) [stats addObject:@{@"t" : @(n * 0.097), @"a" : Stats(pa.pc), @"b" : Stats(pb.pc)}];
+      if (pa.pc.connectionState == RTCPeerConnectionStateFailed && pb.pc.connectionState == RTCPeerConnectionStateFailed)
+        gSeconds = n * 0.097;  // both have given up, nothing more will come
     }
     WaitUntilNs(gT0 + (uint64_t)(gSeconds * 1e9));
     gStop = true;

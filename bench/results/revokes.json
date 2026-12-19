@@ -1,0 +1,3168 @@
+[
+ {
+  "What": "revoked after 400 s",
+  "Names": [
+   "bench-revoke-01a",
+   "bench-revoke-01b"
+  ],
+  "Started": true,
+  "Again": true,
+  "Connected": -400.574024291,
+  "Began": -400.692412375,
+  "Ends": [
+   0,
+   0.78967275
+  ],
+  "Packets": [
+   149.386714459,
+   149.386694959
+  ],
+  "Gap": [
+   85.111041,
+   87.44075
+  ],
+  "Over": 166.001538292,
+  "States": [
+   {
+    "At": -400.6735025,
+    "Side": "a",
+    "What": "ice checking"
+   },
+   {
+    "At": -400.607833833,
+    "Side": "a",
+    "What": "connecting"
+   },
+   {
+    "At": -400.607833833,
+    "Side": "b",
+    "What": "connecting"
+   },
+   {
+    "At": -400.607816416,
+    "Side": "b",
+    "What": "ice checking"
+   },
+   {
+    "At": -400.579477791,
+    "Side": "b",
+    "What": "connected"
+   },
+   {
+    "At": -400.579459791,
+    "Side": "b",
+    "What": "ice connected"
+   },
+   {
+    "At": -400.574024291,
+    "Side": "a",
+    "What": "connected"
+   },
+   {
+    "At": -400.574008791,
+    "Side": "a",
+    "What": "ice connected"
+   },
+   {
+    "At": -400.574007458,
+    "Side": "a",
+    "What": "ice completed"
+   },
+   {
+    "At": 154.86237225,
+    "Side": "b",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 154.862390209,
+    "Side": "b",
+    "What": "disconnected"
+   },
+   {
+    "At": 155.948099875,
+    "Side": "a",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 155.948104,
+    "Side": "a",
+    "What": "disconnected"
+   },
+   {
+    "At": 164.840421917,
+    "Side": "b",
+    "What": "ice failed"
+   },
+   {
+    "At": 164.840425209,
+    "Side": "b",
+    "What": "failed"
+   },
+   {
+    "At": 165.977671792,
+    "Side": "a",
+    "What": "ice failed"
+   },
+   {
+    "At": 165.977675459,
+    "Side": "a",
+    "What": "failed"
+   }
+  ],
+  "Server": [
+   {
+    "At": -400.615100458,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -400.615092041,
+    "Side": "b",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -400.61464425,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -400.608560375,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -400.608355625,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -400.607525125,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -400.603757,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -400.603733208,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -400.603028,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -400.602673791,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -400.589618666,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -400.583134791,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": -400.533810416,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -355.867568666,
+    "Side": "a",
+    "What": "refresh ok"
+   },
+   {
+    "At": -160.596845958,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -160.595006208,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -160.59499675,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -160.594913875,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -160.581610375,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -160.577665708,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": 79.411019125,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 79.426633792,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": 79.432300625,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": 139.39794325,
+    "Side": "b",
+    "What": "refresh granted for 600 s"
+   },
+   {
+    "At": 139.39796,
+    "Side": "a",
+    "What": "refresh granted for 600 s"
+   }
+  ]
+ },
+ {
+  "What": "revoked after 700 s",
+  "Names": [
+   "bench-revoke-02a",
+   "bench-revoke-02b"
+  ],
+  "Started": true,
+  "Again": true,
+  "Connected": -700.429122458,
+  "Began": -700.522792292,
+  "Ends": [
+   0,
+   0.795048042
+  ],
+  "Packets": [
+   71.071106792,
+   71.071437292
+  ],
+  "Gap": [
+   88.260209,
+   88.51725
+  ],
+  "Over": 87.525180958,
+  "States": [
+   {
+    "At": -700.519420083,
+    "Side": "a",
+    "What": "ice checking"
+   },
+   {
+    "At": -700.457751917,
+    "Side": "a",
+    "What": "connecting"
+   },
+   {
+    "At": -700.457240333,
+    "Side": "b",
+    "What": "connecting"
+   },
+   {
+    "At": -700.457234667,
+    "Side": "b",
+    "What": "ice checking"
+   },
+   {
+    "At": -700.433968833,
+    "Side": "b",
+    "What": "connected"
+   },
+   {
+    "At": -700.433945583,
+    "Side": "b",
+    "What": "ice connected"
+   },
+   {
+    "At": -700.429122458,
+    "Side": "a",
+    "What": "connected"
+   },
+   {
+    "At": -700.429113917,
+    "Side": "a",
+    "What": "ice connected"
+   },
+   {
+    "At": -700.302873208,
+    "Side": "a",
+    "What": "ice completed"
+   },
+   {
+    "At": 76.764931167,
+    "Side": "a",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 76.764964,
+    "Side": "a",
+    "What": "disconnected"
+   },
+   {
+    "At": 77.449809042,
+    "Side": "b",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 77.449813708,
+    "Side": "b",
+    "What": "disconnected"
+   },
+   {
+    "At": 86.733794542,
+    "Side": "a",
+    "What": "ice failed"
+   },
+   {
+    "At": 86.733799583,
+    "Side": "a",
+    "What": "failed"
+   },
+   {
+    "At": 87.430862333,
+    "Side": "b",
+    "What": "ice failed"
+   },
+   {
+    "At": 87.430867083,
+    "Side": "b",
+    "What": "failed"
+   }
+  ],
+  "Server": [
+   {
+    "At": -700.464758208,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -700.46387975,
+    "Side": "b",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -700.463555125,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -700.462635333,
+    "Side": "b",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -700.458862167,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -700.458058167,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -700.45764225,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -700.456634958,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -700.453178125,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -700.451368333,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -700.450882958,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -700.450840417,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -700.441590958,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -700.43573925,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": -700.253262,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -460.443187875,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -460.443163417,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -460.443137792,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -460.443129,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -460.4431045,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -460.443084625,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -460.4430615,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -460.443044125,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -460.436923,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -460.43128425,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": -460.247341167,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -220.43676575,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -220.436620917,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -220.434661458,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -220.429960458,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -220.42190975,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": -220.239412792,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -160.453764875,
+    "Side": "b",
+    "What": "refresh granted for 600 s"
+   },
+   {
+    "At": -160.45252525,
+    "Side": "a",
+    "What": "refresh granted for 600 s"
+   },
+   {
+    "At": 19.720619625,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": 19.765620667,
+    "Side": "b",
+    "What": "channel ok"
+   }
+  ]
+ },
+ {
+  "What": "revoked 5 s before the call",
+  "Names": [
+   "bench-revoke-03a",
+   "bench-revoke-03b"
+  ],
+  "Started": true,
+  "Again": true,
+  "Connected": 6.113050959,
+  "Began": 6.002086542,
+  "Ends": [
+   0,
+   0.9506455
+  ],
+  "Packets": [
+   154.276767875,
+   154.276755459
+  ],
+  "Gap": [
+   43.153541,
+   44.17775
+  ],
+  "Over": 171.892028834,
+  "States": [
+   {
+    "At": 6.009397375,
+    "Side": "a",
+    "What": "ice checking"
+   },
+   {
+    "At": 6.077267334,
+    "Side": "a",
+    "What": "connecting"
+   },
+   {
+    "At": 6.077868917,
+    "Side": "b",
+    "What": "connecting"
+   },
+   {
+    "At": 6.077873792,
+    "Side": "b",
+    "What": "ice checking"
+   },
+   {
+    "At": 6.106956334,
+    "Side": "b",
+    "What": "connected"
+   },
+   {
+    "At": 6.106973542,
+    "Side": "b",
+    "What": "ice connected"
+   },
+   {
+    "At": 6.113050959,
+    "Side": "a",
+    "What": "connected"
+   },
+   {
+    "At": 6.113066459,
+    "Side": "a",
+    "What": "ice connected"
+   },
+   {
+    "At": 6.11306725,
+    "Side": "a",
+    "What": "ice completed"
+   },
+   {
+    "At": 161.53193025,
+    "Side": "b",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 161.531946125,
+    "Side": "b",
+    "What": "disconnected"
+   },
+   {
+    "At": 161.883498292,
+    "Side": "a",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 161.883501875,
+    "Side": "a",
+    "What": "disconnected"
+   },
+   {
+    "At": 171.544287459,
+    "Side": "b",
+    "What": "ice failed"
+   },
+   {
+    "At": 171.544291709,
+    "Side": "b",
+    "What": "failed"
+   },
+   {
+    "At": 171.842982625,
+    "Side": "a",
+    "What": "ice failed"
+   },
+   {
+    "At": 171.842985792,
+    "Side": "a",
+    "What": "failed"
+   }
+  ],
+  "Server": [
+   {
+    "At": 6.06770675,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": 6.067720292,
+    "Side": "b",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": 6.068306709,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": 6.073473792,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": 6.076544292,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": 6.076551625,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": 6.077314834,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": 6.082895125,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 6.083371917,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": 6.083657292,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 6.097052375,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": 6.1031625,
+    "Side": "a",
+    "What": "channel ok"
+   }
+  ]
+ },
+ {
+  "What": "good all the time",
+  "Names": [
+   "bench-revoke-04a",
+   "bench-revoke-04b"
+  ],
+  "Started": true,
+  "Again": false,
+  "Connected": 0.101786583,
+  "Began": 0,
+  "Ends": [
+   0,
+   0
+  ],
+  "Packets": [
+   1100.022419333,
+   1100.022427125
+  ],
+  "Gap": [
+   151.642458,
+   90.207959
+  ],
+  "Over": 1100.01993775,
+  "States": [
+   {
+    "At": 0.0054745,
+    "Side": "a",
+    "What": "ice checking"
+   },
+   {
+    "At": 0.068834625,
+    "Side": "a",
+    "What": "connecting"
+   },
+   {
+    "At": 0.069321208,
+    "Side": "b",
+    "What": "connecting"
+   },
+   {
+    "At": 0.069325458,
+    "Side": "b",
+    "What": "ice checking"
+   },
+   {
+    "At": 0.095177792,
+    "Side": "b",
+    "What": "connected"
+   },
+   {
+    "At": 0.095191208,
+    "Side": "b",
+    "What": "ice connected"
+   },
+   {
+    "At": 0.101786583,
+    "Side": "a",
+    "What": "connected"
+   },
+   {
+    "At": 0.101801708,
+    "Side": "a",
+    "What": "ice connected"
+   },
+   {
+    "At": 0.101803,
+    "Side": "a",
+    "What": "ice completed"
+   }
+  ],
+  "Server": [
+   {
+    "At": 0.060882292,
+    "Side": "b",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": 0.06259875,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": 0.066848583,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": 0.068365917,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": 0.073274333,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 0.0737045,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": 0.076323958,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 0.076330833,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": 0.076370042,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 0.087094625,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": 0.093255125,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": 240.078511042,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 240.080090208,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": 240.081108083,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 240.081134833,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": 240.083069333,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 240.095013375,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": 240.09833425,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": 480.085172125,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 480.085556667,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": 480.086811792,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 480.100101583,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": 480.102183458,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": 540.071651167,
+    "Side": "b",
+    "What": "refresh granted for 600 s"
+   },
+   {
+    "At": 540.073533083,
+    "Side": "a",
+    "What": "refresh granted for 600 s"
+   },
+   {
+    "At": 720.10432175,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": 720.10672875,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": 960.108307542,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": 960.112857042,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": 1080.076522792,
+    "Side": "b",
+    "What": "refresh granted for 600 s"
+   },
+   {
+    "At": 1080.079310167,
+    "Side": "a",
+    "What": "refresh granted for 600 s"
+   },
+   {
+    "At": 1080.079345583,
+    "Side": "b",
+    "What": "refresh granted for 600 s"
+   },
+   {
+    "At": 1080.080740042,
+    "Side": "a",
+    "What": "refresh granted for 600 s"
+   }
+  ]
+ },
+ {
+  "What": "revoked after 400 s",
+  "Names": [
+   "bench-revoke-05a",
+   "bench-revoke-05b"
+  ],
+  "Started": true,
+  "Again": true,
+  "Connected": -400.818605667,
+  "Began": -400.9201945,
+  "Ends": [
+   0,
+   0.904568833
+  ],
+  "Packets": [
+   51.029100125,
+   44.887651167
+  ],
+  "Gap": [
+   84.530459,
+   86.597334
+  ],
+  "Over": 75.660783083,
+  "States": [
+   {
+    "At": -400.917019292,
+    "Side": "a",
+    "What": "ice checking"
+   },
+   {
+    "At": -400.851015625,
+    "Side": "b",
+    "What": "connecting"
+   },
+   {
+    "At": -400.851012708,
+    "Side": "b",
+    "What": "ice checking"
+   },
+   {
+    "At": -400.850867458,
+    "Side": "a",
+    "What": "connecting"
+   },
+   {
+    "At": -400.824935875,
+    "Side": "b",
+    "What": "connected"
+   },
+   {
+    "At": -400.824926417,
+    "Side": "b",
+    "What": "ice connected"
+   },
+   {
+    "At": -400.818605667,
+    "Side": "a",
+    "What": "connected"
+   },
+   {
+    "At": -400.818597458,
+    "Side": "a",
+    "What": "ice connected"
+   },
+   {
+    "At": -400.645009833,
+    "Side": "a",
+    "What": "ice completed"
+   },
+   {
+    "At": 50.530320542,
+    "Side": "b",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 50.530336292,
+    "Side": "b",
+    "What": "disconnected"
+   },
+   {
+    "At": 51.02306725,
+    "Side": "a",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 51.023070417,
+    "Side": "a",
+    "What": "disconnected"
+   },
+   {
+    "At": 60.548753167,
+    "Side": "b",
+    "What": "ice failed"
+   },
+   {
+    "At": 60.548757208,
+    "Side": "b",
+    "What": "failed"
+   },
+   {
+    "At": 60.5792345,
+    "Side": "b",
+    "What": "disconnected"
+   },
+   {
+    "At": 61.062731875,
+    "Side": "a",
+    "What": "ice failed"
+   },
+   {
+    "At": 61.062734792,
+    "Side": "a",
+    "What": "failed"
+   },
+   {
+    "At": 75.602415,
+    "Side": "b",
+    "What": "failed"
+   }
+  ],
+  "Server": [
+   {
+    "At": -400.85713375,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -400.857021458,
+    "Side": "b",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -400.85688325,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -400.856779125,
+    "Side": "b",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -400.851413125,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -400.851307375,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -400.850452292,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -400.846823708,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -400.8457455,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -400.84515975,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -400.844626542,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -400.834541,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -400.825459833,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": -400.591184875,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -160.842090542,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -160.840364625,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -160.837220583,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -160.837213,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -160.837187,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -160.837179625,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -160.830730667,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -160.820410583,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": -160.585794458,
+    "Side": "b",
+    "What": "channel ok"
+   }
+  ]
+ },
+ {
+  "What": "revoked after 700 s",
+  "Names": [
+   "bench-revoke-06a",
+   "bench-revoke-06b"
+  ],
+  "Started": true,
+  "Again": true,
+  "Connected": -700.394612291,
+  "Began": -700.507538541,
+  "Ends": [
+   0,
+   0.783558
+  ],
+  "Packets": [
+   74.072394959,
+   74.069810125
+  ],
+  "Gap": [
+   88.331959,
+   85.086917
+  ],
+  "Over": 90.741437709,
+  "States": [
+   {
+    "At": -700.504606083,
+    "Side": "a",
+    "What": "ice checking"
+   },
+   {
+    "At": -700.431422,
+    "Side": "a",
+    "What": "connecting"
+   },
+   {
+    "At": -700.430932416,
+    "Side": "b",
+    "What": "connecting"
+   },
+   {
+    "At": -700.430927291,
+    "Side": "b",
+    "What": "ice checking"
+   },
+   {
+    "At": -700.400803125,
+    "Side": "b",
+    "What": "connected"
+   },
+   {
+    "At": -700.4007905,
+    "Side": "b",
+    "What": "ice connected"
+   },
+   {
+    "At": -700.394612291,
+    "Side": "a",
+    "What": "connected"
+   },
+   {
+    "At": -700.394600333,
+    "Side": "a",
+    "What": "ice connected"
+   },
+   {
+    "At": -700.394599458,
+    "Side": "a",
+    "What": "ice completed"
+   },
+   {
+    "At": 80.550195209,
+    "Side": "b",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 80.550236334,
+    "Side": "b",
+    "What": "disconnected"
+   },
+   {
+    "At": 80.702082334,
+    "Side": "a",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 80.702086167,
+    "Side": "a",
+    "What": "disconnected"
+   },
+   {
+    "At": 90.545672959,
+    "Side": "b",
+    "What": "ice failed"
+   },
+   {
+    "At": 90.545677375,
+    "Side": "b",
+    "What": "failed"
+   },
+   {
+    "At": 90.702572459,
+    "Side": "a",
+    "What": "ice failed"
+   },
+   {
+    "At": 90.702578209,
+    "Side": "a",
+    "What": "failed"
+   }
+  ],
+  "Server": [
+   {
+    "At": -700.441815916,
+    "Side": "b",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -700.439555041,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -700.435266791,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -700.432318791,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -700.424973541,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -700.424924916,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -700.424916541,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -700.4248185,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -700.424814958,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -700.424790291,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -700.408808291,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -700.401414791,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": -460.419547291,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -460.419058041,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -460.416248833,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -460.402015208,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -460.396216416,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": -220.414485083,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -220.41285275,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -220.4128265,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -220.411296916,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -220.39834475,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -220.391524625,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": -160.430574708,
+    "Side": "b",
+    "What": "refresh granted for 600 s"
+   },
+   {
+    "At": -160.425981833,
+    "Side": "a",
+    "What": "refresh granted for 600 s"
+   },
+   {
+    "At": 19.605361375,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": 19.614484709,
+    "Side": "a",
+    "What": "channel ok"
+   }
+  ]
+ },
+ {
+  "What": "revoked 60 s before the call",
+  "Names": [
+   "bench-revoke-07a",
+   "bench-revoke-07b"
+  ],
+  "Started": true,
+  "Again": true,
+  "Connected": 60.916762875,
+  "Began": 60.816272417,
+  "Ends": [
+   0,
+   0.79196225
+  ],
+  "Packets": [
+   206.933127334,
+   206.934930292
+  ],
+  "Gap": [
+   39.020542,
+   43.015
+  ],
+  "Over": 223.020246667,
+  "States": [
+   {
+    "At": 60.8201235,
+    "Side": "a",
+    "What": "ice checking"
+   },
+   {
+    "At": 60.880194292,
+    "Side": "b",
+    "What": "ice checking"
+   },
+   {
+    "At": 60.885441334,
+    "Side": "b",
+    "What": "connecting"
+   },
+   {
+    "At": 60.885872834,
+    "Side": "a",
+    "What": "connecting"
+   },
+   {
+    "At": 60.910235792,
+    "Side": "b",
+    "What": "connected"
+   },
+   {
+    "At": 60.910249875,
+    "Side": "b",
+    "What": "ice connected"
+   },
+   {
+    "At": 60.916762875,
+    "Side": "a",
+    "What": "connected"
+   },
+   {
+    "At": 60.916772584,
+    "Side": "a",
+    "What": "ice connected"
+   },
+   {
+    "At": 60.916773292,
+    "Side": "a",
+    "What": "ice completed"
+   },
+   {
+    "At": 212.205872542,
+    "Side": "a",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 212.2058955,
+    "Side": "a",
+    "What": "disconnected"
+   },
+   {
+    "At": 212.948981292,
+    "Side": "b",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 212.948985334,
+    "Side": "b",
+    "What": "disconnected"
+   },
+   {
+    "At": 222.196377584,
+    "Side": "a",
+    "What": "ice failed"
+   },
+   {
+    "At": 222.196381084,
+    "Side": "a",
+    "What": "failed"
+   },
+   {
+    "At": 222.945078459,
+    "Side": "b",
+    "What": "ice failed"
+   },
+   {
+    "At": 222.945081542,
+    "Side": "b",
+    "What": "failed"
+   }
+  ],
+  "Server": [
+   {
+    "At": 60.87595075,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": 60.877924792,
+    "Side": "b",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": 60.880079167,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": 60.885021875,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": 60.890994125,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": 60.891001375,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 60.891057625,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": 60.891977667,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 60.904115,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": 60.909873459,
+    "Side": "a",
+    "What": "channel ok"
+   }
+  ]
+ },
+ {
+  "What": "revoked after 400 s",
+  "Names": [
+   "bench-revoke-08a",
+   "bench-revoke-08b"
+  ],
+  "Started": true,
+  "Again": true,
+  "Connected": -400.563217958,
+  "Began": -400.665393667,
+  "Ends": [
+   0,
+   0.933583833
+  ],
+  "Packets": [
+   148.0383795,
+   148.038373292
+  ],
+  "Gap": [
+   87.182917,
+   86.921
+  ],
+  "Over": 164.864584625,
+  "States": [
+   {
+    "At": -400.661871042,
+    "Side": "a",
+    "What": "ice checking"
+   },
+   {
+    "At": -400.59764225,
+    "Side": "b",
+    "What": "ice checking"
+   },
+   {
+    "At": -400.597351,
+    "Side": "b",
+    "What": "connecting"
+   },
+   {
+    "At": -400.597072833,
+    "Side": "a",
+    "What": "connecting"
+   },
+   {
+    "At": -400.56950425,
+    "Side": "b",
+    "What": "connected"
+   },
+   {
+    "At": -400.569494875,
+    "Side": "b",
+    "What": "ice connected"
+   },
+   {
+    "At": -400.563217958,
+    "Side": "a",
+    "What": "connected"
+   },
+   {
+    "At": -400.563208583,
+    "Side": "a",
+    "What": "ice connected"
+   },
+   {
+    "At": -400.393527458,
+    "Side": "a",
+    "What": "ice completed"
+   },
+   {
+    "At": 153.055809958,
+    "Side": "b",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 153.055834583,
+    "Side": "b",
+    "What": "disconnected"
+   },
+   {
+    "At": 154.822539708,
+    "Side": "a",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 154.822548875,
+    "Side": "a",
+    "What": "disconnected"
+   },
+   {
+    "At": 163.064757375,
+    "Side": "b",
+    "What": "ice failed"
+   },
+   {
+    "At": 163.064760708,
+    "Side": "b",
+    "What": "failed"
+   },
+   {
+    "At": 164.824797,
+    "Side": "a",
+    "What": "ice failed"
+   },
+   {
+    "At": 164.824807542,
+    "Side": "a",
+    "What": "failed"
+   }
+  ],
+  "Server": [
+   {
+    "At": -400.603133292,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -400.60293575,
+    "Side": "b",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -400.602676,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -400.602663083,
+    "Side": "b",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -400.597752,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -400.5975355,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -400.596316458,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -400.593223125,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -400.592812667,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -400.591093792,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -400.590756,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -400.589989958,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -400.589666583,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -400.579758125,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -400.570727958,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": -400.343086417,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -160.588343667,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -160.588276958,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -160.584681542,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -160.582610417,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -160.582594792,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -160.582588,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -160.57431125,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -160.5646395,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": -160.33613175,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": 79.424145875,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 79.431088958,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": 79.455986833,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": 79.670049917,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": 139.408096333,
+    "Side": "a",
+    "What": "refresh granted for 600 s"
+   },
+   {
+    "At": 139.409041375,
+    "Side": "b",
+    "What": "refresh granted for 600 s"
+   },
+   {
+    "At": 139.411401917,
+    "Side": "a",
+    "What": "refresh granted for 600 s"
+   }
+  ]
+ },
+ {
+  "What": "revoked after 700 s",
+  "Names": [
+   "bench-revoke-09a",
+   "bench-revoke-09b"
+  ],
+  "Started": true,
+  "Again": true,
+  "Connected": -700.688789334,
+  "Began": -700.79393825,
+  "Ends": [
+   0,
+   0.782166708
+  ],
+  "Packets": [
+   68.543589,
+   68.549661666
+  ],
+  "Gap": [
+   83.685416,
+   86.884875
+  ],
+  "Over": 86.090030583,
+  "States": [
+   {
+    "At": -700.789227917,
+    "Side": "a",
+    "What": "ice checking"
+   },
+   {
+    "At": -700.722388084,
+    "Side": "a",
+    "What": "connecting"
+   },
+   {
+    "At": -700.721607875,
+    "Side": "b",
+    "What": "connecting"
+   },
+   {
+    "At": -700.721602042,
+    "Side": "b",
+    "What": "ice checking"
+   },
+   {
+    "At": -700.695657125,
+    "Side": "b",
+    "What": "connected"
+   },
+   {
+    "At": -700.695645,
+    "Side": "b",
+    "What": "ice connected"
+   },
+   {
+    "At": -700.688789334,
+    "Side": "a",
+    "What": "connected"
+   },
+   {
+    "At": -700.68877775,
+    "Side": "a",
+    "What": "ice connected"
+   },
+   {
+    "At": -700.68877675,
+    "Side": "a",
+    "What": "ice completed"
+   },
+   {
+    "At": 74.456535583,
+    "Side": "b",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 74.45660525,
+    "Side": "b",
+    "What": "disconnected"
+   },
+   {
+    "At": 76.033933541,
+    "Side": "a",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 76.033937458,
+    "Side": "a",
+    "What": "disconnected"
+   },
+   {
+    "At": 84.44544425,
+    "Side": "b",
+    "What": "ice failed"
+   },
+   {
+    "At": 84.445451083,
+    "Side": "b",
+    "What": "failed"
+   },
+   {
+    "At": 86.078748083,
+    "Side": "a",
+    "What": "ice failed"
+   },
+   {
+    "At": 86.078752875,
+    "Side": "a",
+    "What": "failed"
+   }
+  ],
+  "Server": [
+   {
+    "At": -700.732932875,
+    "Side": "b",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -700.730697875,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -700.730583834,
+    "Side": "b",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -700.730373042,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -700.725627292,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -700.722617959,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -700.722549292,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -700.722364042,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -700.717359625,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -700.71729525,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -700.716939834,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -700.716916625,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -700.714848209,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -700.704881,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -700.69799875,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": -460.711362875,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -460.711138,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -460.709524959,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -460.707058292,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -460.699798,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -460.693267542,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": -220.706411459,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -220.706383042,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -220.706264125,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -220.705308125,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -220.700754917,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -220.695140917,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -220.687636459,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": -160.720098125,
+    "Side": "b",
+    "What": "refresh granted for 600 s"
+   },
+   {
+    "At": -160.71430025,
+    "Side": "a",
+    "What": "refresh granted for 600 s"
+   },
+   {
+    "At": 19.308795125,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": 19.318059291,
+    "Side": "a",
+    "What": "channel ok"
+   }
+  ]
+ },
+ {
+  "What": "revoked 5 s before the call",
+  "Names": [
+   "bench-revoke-10a",
+   "bench-revoke-10b"
+  ],
+  "Started": true,
+  "Again": true,
+  "Connected": 5.91910625,
+  "Began": 5.823251542,
+  "Ends": [
+   0,
+   0.802839583
+  ],
+  "Packets": [
+   128.365690625,
+   128.365697417
+  ],
+  "Gap": [
+   45.084542,
+   43.203375
+  ],
+  "Over": 145.620207125,
+  "States": [
+   {
+    "At": 5.826680042,
+    "Side": "a",
+    "What": "ice checking"
+   },
+   {
+    "At": 5.888729833,
+    "Side": "b",
+    "What": "ice checking"
+   },
+   {
+    "At": 5.889563,
+    "Side": "b",
+    "What": "connecting"
+   },
+   {
+    "At": 5.890091458,
+    "Side": "a",
+    "What": "connecting"
+   },
+   {
+    "At": 5.912912,
+    "Side": "b",
+    "What": "connected"
+   },
+   {
+    "At": 5.912923417,
+    "Side": "b",
+    "What": "ice connected"
+   },
+   {
+    "At": 5.91910625,
+    "Side": "a",
+    "What": "connected"
+   },
+   {
+    "At": 5.919122292,
+    "Side": "a",
+    "What": "ice connected"
+   },
+   {
+    "At": 6.047884125,
+    "Side": "a",
+    "What": "ice completed"
+   },
+   {
+    "At": 134.3084725,
+    "Side": "a",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 134.308489083,
+    "Side": "a",
+    "What": "disconnected"
+   },
+   {
+    "At": 135.543041,
+    "Side": "b",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 135.543045042,
+    "Side": "b",
+    "What": "disconnected"
+   },
+   {
+    "At": 144.30222425,
+    "Side": "a",
+    "What": "ice failed"
+   },
+   {
+    "At": 144.302229042,
+    "Side": "a",
+    "What": "failed"
+   },
+   {
+    "At": 145.544388125,
+    "Side": "b",
+    "What": "ice failed"
+   },
+   {
+    "At": 145.544391458,
+    "Side": "b",
+    "What": "failed"
+   }
+  ],
+  "Server": [
+   {
+    "At": 5.882931042,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": 5.883910667,
+    "Side": "b",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": 5.888614917,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": 5.889135333,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": 5.893765708,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": 5.895433792,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 5.895440625,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": 5.895466958,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 5.895473292,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": 5.895497375,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 5.905811875,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": 5.911809917,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": 6.058433,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": 6.058441625,
+    "Side": "a",
+    "What": "channel ok"
+   }
+  ]
+ },
+ {
+  "What": "revoked 300 s before the call",
+  "Names": [
+   "bench-revoke-11a",
+   "bench-revoke-11b"
+  ],
+  "Started": true,
+  "Again": true,
+  "Connected": 300.961966916,
+  "Began": 300.856480125,
+  "Ends": [
+   0,
+   0.831790458
+  ],
+  "Packets": [
+   433.514249458,
+   433.511746375
+  ],
+  "Gap": [
+   84.112791,
+   86.136583
+  ],
+  "Over": 450.256450875,
+  "States": [
+   {
+    "At": 300.860308375,
+    "Side": "a",
+    "What": "ice checking"
+   },
+   {
+    "At": 300.92658875,
+    "Side": "a",
+    "What": "connecting"
+   },
+   {
+    "At": 300.927023583,
+    "Side": "b",
+    "What": "connecting"
+   },
+   {
+    "At": 300.927027375,
+    "Side": "b",
+    "What": "ice checking"
+   },
+   {
+    "At": 300.955478125,
+    "Side": "b",
+    "What": "connected"
+   },
+   {
+    "At": 300.955491916,
+    "Side": "b",
+    "What": "ice connected"
+   },
+   {
+    "At": 300.961966916,
+    "Side": "a",
+    "What": "connected"
+   },
+   {
+    "At": 300.96198125,
+    "Side": "a",
+    "What": "ice connected"
+   },
+   {
+    "At": 300.961982083,
+    "Side": "a",
+    "What": "ice completed"
+   },
+   {
+    "At": 439.604393,
+    "Side": "a",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 439.604415458,
+    "Side": "a",
+    "What": "disconnected"
+   },
+   {
+    "At": 440.210157125,
+    "Side": "b",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 440.210160916,
+    "Side": "b",
+    "What": "disconnected"
+   },
+   {
+    "At": 449.600580583,
+    "Side": "a",
+    "What": "ice failed"
+   },
+   {
+    "At": 449.600585,
+    "Side": "a",
+    "What": "failed"
+   },
+   {
+    "At": 450.191130458,
+    "Side": "b",
+    "What": "ice failed"
+   },
+   {
+    "At": 450.191133291,
+    "Side": "b",
+    "What": "failed"
+   }
+  ],
+  "Server": [
+   {
+    "At": 300.9181515,
+    "Side": "b",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": 300.918157416,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": 300.918510416,
+    "Side": "b",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": 300.925341791,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": 300.926358666,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": 300.926366583,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": 300.926610625,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": 300.93184025,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": 300.931847916,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 300.93187375,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": 300.932133708,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 300.932156208,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": 300.938433,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 300.946292583,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": 300.951620958,
+    "Side": "a",
+    "What": "channel ok"
+   }
+  ]
+ },
+ {
+  "What": "revoked 900 s before the call",
+  "Names": [
+   "bench-revoke-12a",
+   "bench-revoke-12b"
+  ],
+  "Started": true,
+  "Again": true,
+  "Connected": 901.0175775,
+  "Began": 900.919341917,
+  "Ends": [
+   0,
+   0.877081958
+  ],
+  "Packets": [
+   1032.419619333,
+   1032.419650083
+  ],
+  "Gap": [
+   46.463167,
+   45.57775
+  ],
+  "Over": 1048.573217375,
+  "States": [
+   {
+    "At": 900.923933125,
+    "Side": "a",
+    "What": "ice checking"
+   },
+   {
+    "At": 900.988012958,
+    "Side": "b",
+    "What": "ice checking"
+   },
+   {
+    "At": 900.98878075,
+    "Side": "b",
+    "What": "connecting"
+   },
+   {
+    "At": 900.9896795,
+    "Side": "a",
+    "What": "connecting"
+   },
+   {
+    "At": 901.011986667,
+    "Side": "b",
+    "What": "connected"
+   },
+   {
+    "At": 901.012007875,
+    "Side": "b",
+    "What": "ice connected"
+   },
+   {
+    "At": 901.0175775,
+    "Side": "a",
+    "What": "connected"
+   },
+   {
+    "At": 901.017595958,
+    "Side": "a",
+    "What": "ice connected"
+   },
+   {
+    "At": 901.150021,
+    "Side": "a",
+    "What": "ice completed"
+   },
+   {
+    "At": 1038.545649375,
+    "Side": "a",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 1038.545701042,
+    "Side": "a",
+    "What": "disconnected"
+   },
+   {
+    "At": 1038.587960042,
+    "Side": "b",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 1038.587968833,
+    "Side": "b",
+    "What": "disconnected"
+   },
+   {
+    "At": 1048.55085725,
+    "Side": "a",
+    "What": "ice failed"
+   },
+   {
+    "At": 1048.550861417,
+    "Side": "a",
+    "What": "failed"
+   },
+   {
+    "At": 1048.554608083,
+    "Side": "b",
+    "What": "ice failed"
+   },
+   {
+    "At": 1048.554612,
+    "Side": "b",
+    "What": "failed"
+   }
+  ],
+  "Server": [
+   {
+    "At": 900.980923,
+    "Side": "b",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": 900.981000917,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": 900.982307208,
+    "Side": "b",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": 900.987833458,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": 900.988352333,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": 900.988370417,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": 900.989848542,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": 900.993255708,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": 900.993279333,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 900.99335975,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": 900.994169958,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 900.994917375,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": 900.99494375,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 900.994954542,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": 900.994975958,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": 901.003577583,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": 901.008697208,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": 901.199629792,
+    "Side": "b",
+    "What": "channel ok"
+   }
+  ]
+ },
+ {
+  "What": "ran out 15 s before the call",
+  "Names": [
+   "bench-smoke-01a",
+   "bench-smoke-01b"
+  ],
+  "Started": false,
+  "Again": false,
+  "Connected": 0,
+  "Began": 0,
+  "Ends": [
+   0,
+   0
+  ],
+  "Packets": [
+   0,
+   0
+  ],
+  "Gap": [
+   0,
+   0
+  ],
+  "Over": 0,
+  "States": null,
+  "Server": null
+ },
+ {
+  "What": "runs out",
+  "Names": [
+   "bench-smoke-02a",
+   "bench-smoke-02b"
+  ],
+  "Started": true,
+  "Again": false,
+  "Connected": -59.378893833,
+  "Began": -59.495953167,
+  "Ends": [
+   0,
+   0.019747771
+  ],
+  "Packets": [
+   82.010808125,
+   82.010817292
+  ],
+  "Gap": [
+   78.13925,
+   78.32675
+  ],
+  "Over": 98.537022708,
+  "States": [
+   {
+    "At": -59.475585125,
+    "Side": "a",
+    "What": "ice checking"
+   },
+   {
+    "At": -59.414600833,
+    "Side": "b",
+    "What": "ice checking"
+   },
+   {
+    "At": -59.41182875,
+    "Side": "b",
+    "What": "connecting"
+   },
+   {
+    "At": -59.411471083,
+    "Side": "a",
+    "What": "connecting"
+   },
+   {
+    "At": -59.384795417,
+    "Side": "b",
+    "What": "connected"
+   },
+   {
+    "At": -59.384777333,
+    "Side": "b",
+    "What": "ice connected"
+   },
+   {
+    "At": -59.378893833,
+    "Side": "a",
+    "What": "connected"
+   },
+   {
+    "At": -59.378886917,
+    "Side": "a",
+    "What": "ice connected"
+   },
+   {
+    "At": -59.378886125,
+    "Side": "a",
+    "What": "ice completed"
+   },
+   {
+    "At": 88.074250958,
+    "Side": "b",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 88.074270917,
+    "Side": "b",
+    "What": "disconnected"
+   },
+   {
+    "At": 88.515145667,
+    "Side": "a",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 88.515152042,
+    "Side": "a",
+    "What": "disconnected"
+   },
+   {
+    "At": 98.088475458,
+    "Side": "b",
+    "What": "ice failed"
+   },
+   {
+    "At": 98.088486167,
+    "Side": "b",
+    "What": "failed"
+   },
+   {
+    "At": 98.52843625,
+    "Side": "a",
+    "What": "ice failed"
+   },
+   {
+    "At": 98.528442792,
+    "Side": "a",
+    "What": "failed"
+   }
+  ],
+  "Server": [
+   {
+    "At": -59.420305625,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -59.418085542,
+    "Side": "b",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -59.414722083,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -59.412553833,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -59.407549792,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -59.406671917,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -59.403625792,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -59.40351675,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -59.392891292,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -59.386480625,
+    "Side": "a",
+    "What": "channel ok"
+   }
+  ]
+ },
+ {
+  "What": "ran out 300 s before the call",
+  "Names": [
+   "bench-smoke-03a",
+   "bench-smoke-03b"
+  ],
+  "Started": false,
+  "Again": false,
+  "Connected": 0,
+  "Began": 0,
+  "Ends": [
+   0,
+   0
+  ],
+  "Packets": [
+   0,
+   0
+  ],
+  "Gap": [
+   0,
+   0
+  ],
+  "Over": 0,
+  "States": null,
+  "Server": null
+ },
+ {
+  "What": "ran out 15 s before the call",
+  "Names": [
+   "bench-smoke-04a",
+   "bench-smoke-04b"
+  ],
+  "Started": false,
+  "Again": false,
+  "Connected": 0,
+  "Began": 0,
+  "Ends": [
+   0,
+   0
+  ],
+  "Packets": [
+   0,
+   0
+  ],
+  "Gap": [
+   0,
+   0
+  ],
+  "Over": 0,
+  "States": null,
+  "Server": null
+ },
+ {
+  "What": "runs out",
+  "Names": [
+   "bench-smoke-05a",
+   "bench-smoke-05b"
+  ],
+  "Started": true,
+  "Again": false,
+  "Connected": -59.851535375,
+  "Began": -59.951326792,
+  "Ends": [
+   0,
+   0.012265166
+  ],
+  "Packets": [
+   67.959213041,
+   67.960689333
+  ],
+  "Gap": [
+   74.109667,
+   81.582083
+  ],
+  "Over": 84.113574625,
+  "States": [
+   {
+    "At": -59.945383792,
+    "Side": "a",
+    "What": "ice checking"
+   },
+   {
+    "At": -59.882521,
+    "Side": "a",
+    "What": "connecting"
+   },
+   {
+    "At": -59.882521459,
+    "Side": "b",
+    "What": "connecting"
+   },
+   {
+    "At": -59.882500292,
+    "Side": "b",
+    "What": "ice checking"
+   },
+   {
+    "At": -59.857389875,
+    "Side": "b",
+    "What": "connected"
+   },
+   {
+    "At": -59.857368,
+    "Side": "b",
+    "What": "ice connected"
+   },
+   {
+    "At": -59.851535375,
+    "Side": "a",
+    "What": "connected"
+   },
+   {
+    "At": -59.851515084,
+    "Side": "a",
+    "What": "ice connected"
+   },
+   {
+    "At": -59.676550417,
+    "Side": "a",
+    "What": "ice completed"
+   },
+   {
+    "At": 73.591502583,
+    "Side": "a",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 73.591526541,
+    "Side": "a",
+    "What": "disconnected"
+   },
+   {
+    "At": 74.130182833,
+    "Side": "b",
+    "What": "ice disconnected"
+   },
+   {
+    "At": 74.130186458,
+    "Side": "b",
+    "What": "disconnected"
+   },
+   {
+    "At": 83.615576833,
+    "Side": "a",
+    "What": "ice failed"
+   },
+   {
+    "At": 83.615583583,
+    "Side": "a",
+    "What": "failed"
+   },
+   {
+    "At": 84.106383916,
+    "Side": "b",
+    "What": "ice failed"
+   },
+   {
+    "At": 84.106389083,
+    "Side": "b",
+    "What": "failed"
+   }
+  ],
+  "Server": [
+   {
+    "At": -59.888637375,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -59.887924875,
+    "Side": "b",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -59.886996209,
+    "Side": "a",
+    "What": "allocate refused, 401"
+   },
+   {
+    "At": -59.883109584,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -59.883084417,
+    "Side": "a",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -59.881113792,
+    "Side": "b",
+    "What": "allocate granted for 600 s"
+   },
+   {
+    "At": -59.878664084,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -59.878113292,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -59.87479525,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -59.874246334,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -59.874240459,
+    "Side": "b",
+    "What": "permission ok"
+   },
+   {
+    "At": -59.874193542,
+    "Side": "a",
+    "What": "permission ok"
+   },
+   {
+    "At": -59.86646025,
+    "Side": "b",
+    "What": "channel ok"
+   },
+   {
+    "At": -59.859760625,
+    "Side": "a",
+    "What": "channel ok"
+   },
+   {
+    "At": -59.622927834,
+    "Side": "b",
+    "What": "channel ok"
+   }
+  ]
+ },
+ {
+  "What": "ran out 300 s before the call",
+  "Names": [
+   "bench-smoke-06a",
+   "bench-smoke-06b"
+  ],
+  "Started": false,
+  "Again": false,
+  "Connected": 0,
+  "Began": 0,
+  "Ends": [
+   0,
+   0
+  ],
+  "Packets": [
+   0,
+   0
+  ],
+  "Gap": [
+   0,
+   0
+  ],
+  "Over": 0,
+  "States": null,
+  "Server": null
+ }
+]

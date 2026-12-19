@@ -117,7 +117,7 @@ typedef struct {
   uint8_t start[16]; // of what is inside: an RTP header, for example. In a request and its answer, the id they share
 } Passed;
 
-static Passed passed[1 << 19];
+static Passed passed[1 << 21];  // 40 minutes of a call with 5 ms packets
 static atomic_int passed_count;
 
 static void note(const uint8_t *p, ssize_t n, int in, int64_t waited) {

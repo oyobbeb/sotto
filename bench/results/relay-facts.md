@@ -9,7 +9,7 @@ Cloudflare's TURN service, about 6 ms away and back. Build 0.1.1, own player, 5 
 | How long from nothing to the first sound? | **132 ms** (111 to 216), and 41 more for the credential | 8 round trips and a fixed pause of 50 ms in WebRTC |
 | And in a call that is connected before? | **26 ms** (16 to 36) | Filling a packet, the line, the player |
 | When does a credential that runs out end the call? | **75 to 107 s** after it ran out | Cloudflare |
-| When does a revoked one? | When the call is **249 to 302 s** old, whether it was revoked at 30 or at 120 s | Cloudflare |
+| When does a revoked one? | **51 to 272 s** after it was revoked. Then the same two can connect again at once | Cloudflare |
 | What does a new credential cost in the middle of a call? | Nothing one can hear | |
 | And when the line is gone at that moment? | **259 ms** without packets (201 to 356) | WebRTC checks its addresses every 480 ms |
 
@@ -72,26 +72,39 @@ came through.
 
 ## When a credential ends during a call
 
-Thirteen calls of 400 s, some at the same time ([data](endings.json)).
+31 calls, some at the same time ([13 with short](endings.json), [18 with long time limits and with new calls](revokes.json)).
 
 | What happens to the credentials | Calls | Last packet, s after that | Age of the call then, s |
 |---|---|---|---|
-| They run out after 60 s | 3 | 75, 82, 107 | 134, 142, 167 |
+| They run out after 60 s | 5 | 68, 75, 82, 82, 107 | 128, 134, 141, 142, 167 |
 | Both are revoked after 30 s | 3 | 226, 237, 272 | 256, 268, 302 |
 | Both are revoked after 120 s | 3 | 132, 144, 158 | 253, 265, 278 |
 | One of the two is revoked after 30 s | 2 | 219, 261 | 249, 291 |
-| Nothing | 2 | none, they were hung up after 400 s | |
+| Both are revoked after 400 s | 3 | 51, 148, 149 | 452, 549, 550 |
+| Both are revoked after 700 s | 3 | 69, 71, 74 | 769, 772, 775 |
+| Nothing | 3 | none, they were hung up after 400, 400 and 1100 s | |
 
-- **Both directions stop together**, within 6 ms, even if only one side's credential has ended. Until then the sound is as
-  good as ever.
-- **The relay does not say why.** It never refuses anything, it just falls silent. The client notices 5 to 7 s after the last
-  packet (`disconnected`) and gives up 15 to 17 s after it (`failed`).
+- **Both directions stop together**, within 6 ms, even if only one side's credential has ended. In one call of 24 there were
+  6 s between them. Until then the packets come as before.
+- **The relay does not say why.** During a call it never refuses anything, it just falls silent. The client notices 5 to 8 s
+  after the last packet (`disconnected`) and gives up 15 to 18 s after it (`failed`).
 - **The time limit is not in the answer either.** With a credential good for 60 s the relay still grants an address for 600 s.
-- **Revoking does not hang up.** The relay seems to look at a revoked credential once the call is about 4 minutes old. Before
-  that, 240 s into the call, it still renewed the permissions of revoked credentials. When it looks again in an older call is
-  not measured.
+- **How long a revoke takes is hard to foresee.** It was 132 to 272 s in young calls and 51 to 149 in old ones. Until then the
+  relay even renews addresses and permissions of revoked credentials.
 - Two shorter runs the same evening agree: 69 to 102 s after running out in 6 calls, 220 to 260 s after a revoke at 30 s in 8.
 
+**Can the same two start a new call after that?**
+
+| Credentials | New calls | Connected | Packets came through for, s |
+|---|---|---|---|
+| Revoked 5, 5, 60, 300 and 900 s before | 5 | **all** | 148, 122, 146, 133, 131 |
+| Revoked, right after the relay had cut a call with them | 11 | **all** | not measured, hung up after 5 s |
+| Ran out 15, 15, 300 and 300 s before | 4 | **none** | |
+| Ran out, right after the relay had cut a call with them | 2 | **none** | |
+
+- **A revoke does not stop anyone who wants to go on.** The same revoked credentials still got new addresses 17 minutes later,
+  and a call with them lasts about two minutes before it is cut again. Later than that was not tried.
+- **Running out does.** A short time limit, with new credentials before it ends, is the only real limit found here.
 
 ## New credentials in the middle of a call
 
@@ -124,10 +137,12 @@ Usage per `customIdentifier` can be read from Cloudflare's GraphQL API, dataset 
 - **They are right to about 10 s of a call.** A calm call counts 13.6 kB a second to each caller and 13.1 from each. The
   relay seems to report every 10 s, and sometimes a report is missing or counted twice: 7 of 8 calm callers matched their call
   within 0.4 s, one had 10 s too much.
-- **A credential that ran out is still counted until the last packet**, in 11 of 12 cases to the second. So those 69 to 107 s
-  do show up as usage. Whether they are billed, the numbers do not say.
-- **A revoked one is counted until the call is about 245 s old**, in 16 of 22 cases between 241 and 250. The packets ran up
-  to a minute longer.
+- **A credential that ran out is still counted until the last packet**, in 15 of 16 cases to the second.
+  [Cloudflare says](https://developers.cloudflare.com/realtime/turn/faq/) that it stops counting and billing at once. The
+  counting did not stop. What is billed, the numbers do not say.
+- **A revoked one is counted until shortly before the last packet**, in most cases up to a minute less.
+- **Calls that start with a revoked credential are not counted at all.** Five calls of two minutes, and 0 bytes 8 to 24 minutes
+  later. Whoever goes on with a revoked credential does not show up in the usage.
 
 ## Where it ends
 

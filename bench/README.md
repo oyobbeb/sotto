@@ -20,6 +20,7 @@ over an emulated network or through a real TURN server. Run it from this folder.
 ./run.sh connect     # 3 min. From nothing to the first sound through Cloudflare's TURN service, step by step
 ./run.sh restart     # 4 min. New credentials in the middle of a call: how long the sound is gone
 ./run.sh endings     # 8 min. What becomes of a call whose credentials run out or are revoked
+./run.sh revokes     # 23 min. The same in calls that are old already, and whether a new call gets through after it
 ./run.sh line <server near Seoul> <server near Tokyo>   # 25 s. Measures a real line, see line.py
 ```
 
@@ -41,15 +42,14 @@ calls run one at a time. Each run writes over `results/turn.md` and `results/tur
 
 ## With credentials from Cloudflare
 
-`connect`, `restart` and `endings` ask [Cloudflare's TURN service](https://developers.cloudflare.com/realtime/turn/) for new
-credentials for every call, two each time, as two phones would have. Set the id of a TURN key and its API token:
+`connect`, `restart`, `endings` and `revokes` ask [Cloudflare's TURN service](https://developers.cloudflare.com/realtime/turn/)
+for new credentials for every call, two each time, as two phones would have. Set the id of a TURN key and its API token:
 
 - `SOTTO_TURN_KEY_ID`
 - `SOTTO_TURN_KEY_TOKEN`
 
-They write `results/connect.json`, `results/restart.json` and `results/endings.json`. These hold the names the bench gives its
-credentials, such as `bench-connect-01a`, and neither user names nor passwords. `DBG=1` prints what each call waited for,
-message by message.
+Each writes its own file, such as `results/connect.json`. These hold the names the bench gives its credentials, such as
+`bench-connect-01a`, and neither user names nor passwords. `DBG=1` prints what each call waited for, message by message.
 
 ## Files
 
@@ -62,7 +62,7 @@ message by message.
 | `lab/call.go` | Runs one call and splits its delay into parts |
 | `lab/audio.go` | Finds the delay by matching what was heard with what was said. Also STOI, written from the 2011 paper |
 | `lab/sweep.go`, `lab/plans.go` | Networks, settings, tables |
-| `lab/connect.go`, `lab/restart.go`, `lab/endings.go` | The three commands with credentials from Cloudflare |
+| `lab/connect.go`, `lab/restart.go`, `lab/endings.go` | The four commands with credentials from Cloudflare |
 | `lab/cloudflare.go` | Gets a credential and revokes it |
 | `lab/sim.go` | The same as a call, but offline: real Opus and the real player on a clock that does not wait. Agrees with calls within 1 ms |
 | `lab/score.go` | Listening quality from ViSQOL, optional |

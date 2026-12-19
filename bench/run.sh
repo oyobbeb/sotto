@@ -1,6 +1,6 @@
 #!/bin/zsh
 # usage: ./run.sh ruler | quick | codec | settings | player | events | networks | loss | processing | floor | turn | full
-#        ./run.sh connect | endings | restart
+#        ./run.sh connect | endings | revokes | restart
 #        ./run.sh line <server near Seoul> <server near Tokyo>
 set -e
 cd ${0:A:h}
