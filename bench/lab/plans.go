@@ -72,7 +72,7 @@ var (
 	// The best an app can do from outside.
 	tuned = cfg("best from outside", 10, opusDefault, "tcc=0", neteq("quantile:0.80,forget_factor:0.95,resample_interval_ms:100,use_reorder_optimizer:false"))
 	known = with(tuned, "lower buffer and look-ahead", "known", 10)
-	// Our own jitter buffer alone, and with shorter packets and blocks. settings/low-delay.json has the numbers of the second.
+	// Our own jitter buffer alone, and with shorter packets and blocks. webrtc/low-delay.json has the numbers of the second.
 	ours10 = with(tuned, "own player", "player", 10)
 	ours   = with(lowDelay(), "own player, 5 ms packets", "sotto", 5)
 	ours2  = with(ours, "own player, 2.5 ms packets", "sotto", 2.5, "fmtp=minptime=3;maxaveragebitrate=64000")
@@ -96,7 +96,7 @@ func lowDelay() Config {
 		Bwe    bool    `json:"bandwidth_estimation"`
 		Block  int     `json:"speaker_block_samples"`
 	}
-	const name = "../settings/low-delay.json"
+	const name = "../webrtc/low-delay.json"
 	b, err := os.ReadFile(name)
 	if err != nil { // go test runs one folder down
 		b, err = os.ReadFile("../" + name)

@@ -77,7 +77,7 @@ a=ptime:5
 Replace the `a=fmtp` line of Opus and any `a=ptime` that is there. `minptime` must not be above 5, or WebRTC raises `ptime`
 to it when it writes the description again. Take out the lines with `transport-cc`, `transport-wide-cc` and
 `abs-send-time` as well, which turns bandwidth estimation off. These are the values in
-[`low-delay.json`](../settings/low-delay.json).
+[`low-delay.json`](low-delay.json).
 
 **3. CallKit only.** There the system starts the audio session, not WebRTC. Set `useManualAudio` of
 `RTCAudioSession.sharedInstance()` to true before the call. When CallKit says that the session is active, call

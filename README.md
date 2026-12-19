@@ -38,8 +38,7 @@ cancelling. On iPhones the system does that job. [What each step costs](bench/re
 
 | Folder | What it does |
 |---|---|
-| [`webrtc`](webrtc) | Five patches to WebRTC, a jitter buffer of our own, and the script that builds both for macOS and iPhones |
-| [`settings`](settings) | The call settings that go with them |
+| [`webrtc`](webrtc) | Five patches to WebRTC, a jitter buffer of our own, the call settings that go with them, and the script that builds it all for macOS and iPhones |
 | [`bench`](bench) | Measures mouth to ear in real calls on one Mac, over an emulated network or a real TURN server. Holds all results |
 
 ## Measure it
