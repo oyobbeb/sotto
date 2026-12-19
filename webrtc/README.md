@@ -140,6 +140,11 @@ sound.
 no words but keeps the delay up for seconds afterwards. A stall of 0.5 s costs 0.5 s of sound here, and the delay is back
 to normal at once.
 
+**What if the speaker stops.** A phone asks for no sound for a moment when it changes from the earpiece to the loudspeaker.
+Packets keep coming in, and without a rule for it they would all wait in front of the speaker from then on. The player
+notices that the speaker is more than 50 ms late, drops what came in meanwhile and goes on at the delay it had
+([measured](../results/speaker-stops.md)).
+
 `lab/player_test.go` checks all of these, and two sound cards that do not run equally fast.
 
 ## Limits
@@ -153,9 +158,12 @@ to normal at once.
   100 ms and more are skipped at once.
 - The player guesses more sound than WebRTC's buffer does, because it waits less. `late_cost` in `player.h` sets the
   trade, and [results](../results) show it.
-- No phone has run any of it. The numbers come from macOS. The iOS simulator carries sound through its own audio unit at
-  the same quality, with blocks of 512 samples, and with those cut to 128 and 256. Real microphones, real block sizes and
-  echo are not tested.
+- If the speaker stops for less than 50 ms, the delay goes up by that much and comes down as slowly as when the way gets
+  shorter. A speaker that asks for 160 ms of sound at once looks as if it stopped each time, and the sound breaks. 80 ms at
+  once works.
+- One iPhone has run it, and its delay from mouth to ear is not measured. The numbers come from macOS. The iOS simulator
+  carries sound through its own audio unit at the same quality, with blocks of 512 samples, and with those cut to 128 and
+  256. Echo is not tested.
 - In the simulator, turn the audio session to `playAndRecord` a second before the first call. Otherwise iOS can wait for
   itself and stop the app after 9 s.
 - There is no Android library yet. Its two fast ways to reach the sound hardware (AAudio, OpenSL ES) go through the code

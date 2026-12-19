@@ -33,6 +33,7 @@ Settings Settings::Parse(const std::string& trial) {
   read("worth", s.worth_ms);
   read("changed", s.changed_ms);
   read("skip", s.skip_ms);
+  read("stopped", s.stopped_ms);
   return s;
 }
 
@@ -50,6 +51,14 @@ Player::~Player() { opus_decoder_destroy(opus_); }
 
 double Player::NowMs() const { return env_.clock().CurrentTime().us() / 1000.0; }
 
+// Where the speaker is in the sound. A phone asks for nothing for a moment when the sound moves to another speaker. The
+// other side talks on, so this has to run on as well: otherwise every packet from then on looks early next to those before,
+// and for seconds the player believes the ones before.
+int64_t Player::Taken(double now_ms) const {
+  const double late = now_ms - due_ms_;
+  return late > set_.stopped_ms ? taken_ + std::llround(late * kMs) : taken_;
+}
+
 bool Player::RegisterPayloadType(int type, const webrtc::SdpAudioFormat& format) {
   return codecs_.insert_or_assign(type, format).second;
 }
@@ -62,7 +71,7 @@ int Player::InsertPacket(const webrtc::RTPHeader& header, std::span<const uint8_
   opus_type_ = header.payloadType;
   const int64_t start = unwrap_.Unwrap(header.timestamp);
   if (playing_ && start - next_ > kJump) FlushBuffers();
-  lead_.Arrived(start, taken_);
+  lead_.Arrived(start, Taken(NowMs()));
   ++judged_;
   if (playing_ && start < next_) {  // too late, or sent twice
     ++life_.packets_discarded;
@@ -207,6 +216,12 @@ int Player::GetAudio(webrtc::AudioFrame* out, bool* muted, int* sample_rate, std
   auto to = out->mutable_data(n, 1);
   life_.total_samples_received += n;
 
+  const double now = NowMs();
+  const bool stopped = Taken(now) != taken_;
+  taken_ = Taken(now);
+  // A phone can ask at uneven times or for several blocks at once, so this follows the pace and not the single call.
+  due_ms_ = (stopped ? now : due_ms_ + (now - due_ms_) * 0.01) + static_cast<double>(n) / kMs;
+
   if (!playing_) {
     if (packets_.empty()) {
       std::fill_n(to.data().data(), n, 0);
@@ -229,8 +244,11 @@ int Player::GetAudio(webrtc::AudioFrame* out, bool* muted, int* sample_rate, std
     StepBack(lead - target_);
     lead = Playing() - taken_;
   }
-  if (target_ - lead >= set_.skip_ms * kMs) {  // far behind, as after a stall: one skip instead of many seconds of hurry
+  // Far behind, as after a stall: one skip instead of many seconds of hurry. If the speaker had stopped, the sound is
+  // broken anyway and any skip is good.
+  if (target_ - lead >= (stopped ? 0 : set_.skip_ms * kMs)) {
     auto it = packets_.lower_bound(static_cast<int64_t>(target_) + taken_);
+    if (stopped && it == packets_.end() && it != packets_.begin()) --it;
     if (it != packets_.end()) {
       packets_.erase(packets_.begin(), it);
       next_ = it->first;
@@ -242,7 +260,6 @@ int Player::GetAudio(webrtc::AudioFrame* out, bool* muted, int* sample_rate, std
     }
   }
 
-  const double now = NowMs();
   const double most = set_.glide * n;
   double take = n + std::clamp(target_ - lead, -most, most);
   if (Stock() >= n && Stock() < take && (packets_.empty() || packets_.begin()->first != next_)) {

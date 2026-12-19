@@ -9,6 +9,7 @@
 //     real sound goes on, the decoder is taken back to the gap and gets the frames it missed.
 //   - The timing can be better (see lead.h): play about one percent faster or slower until it is. At that size nobody hears
 //     it, and unlike cutting out whole pitch periods it needs no sound in stock.
+// If the speaker itself stops for a moment, what came in meanwhile is dropped, so that it does not stay behind for good.
 
 #ifndef SOTTO_PLAYER_PLAYER_H_
 #define SOTTO_PLAYER_PLAYER_H_
@@ -39,6 +40,7 @@ struct Settings {
   double worth_ms = 0.25;      // smallest change worth making
   int changed_ms = 100;        // only late packets for this long: the way got longer for good
   int skip_ms = 100;           // a change of timing this big is made at once
+  int stopped_ms = 50;         // the speaker is this late for its next block: it had stopped
 };
 
 class Player : public webrtc::NetEq {
@@ -91,6 +93,7 @@ class Player : public webrtc::NetEq {
   double Stock() const { return pcm_.size() - at_; }       // decoded and not yet played, in samples
   double Playing() const { return next_ - Stock(); }       // number of the sample that plays next
   double NowMs() const;
+  int64_t Taken(double now_ms) const;
 
   const webrtc::Environment env_;
   const Settings set_;
@@ -102,7 +105,8 @@ class Player : public webrtc::NetEq {
   std::map<int64_t, Packet> packets_;  // waiting, by first sample
   Lead lead_;
   bool playing_ = false;
-  int64_t taken_ = 0;                  // samples the speaker has had
+  int64_t taken_ = 0;                  // samples the speaker has had, and those it would have had while it stopped
+  double due_ms_ = 0;                  // when it comes for the next ones, going by its own pace
   int64_t next_ = 0;                   // number of the sample after the last decoded one
   int frame_ = 480;                    // samples in a packet
   std::vector<int16_t> pcm_;           // decoded sound. A little of what was played stays, for the interpolation

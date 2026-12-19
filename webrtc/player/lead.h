@@ -2,7 +2,7 @@
 //
 // The speaker takes samples at its own steady pace. Say it has taken `taken` of them so far, and the next one it gets is
 // sample number taken + lead of what the other side said. `lead` is then the whole setting: one more is one sample less
-// delay.
+// delay. If the speaker stops for a moment, `taken` has to run on as if it had not.
 //
 // A packet that begins with sample `start` and comes in when `taken` samples are gone would have been in time for every
 // lead up to start - taken. So each packet says in one number how early the sound could have been played. There is no
