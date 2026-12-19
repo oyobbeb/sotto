@@ -1,8 +1,8 @@
 # Bench
 
 Measures how long speech takes from one caller's microphone to the other caller's speaker inside WebRTC, on one Mac,
-over an emulated network or through a real TURN server. Run it from the top folder. Each run writes its tables to
-[`results`](../results).
+over an emulated network or through a real TURN server. Run it from this folder. Each run writes its tables to
+[`results`](results).
 
 ```
 ./run.sh ruler       # 15 s. Proves the measuring tool on delays known beforehand. Fails above 0.1 ms error
@@ -17,7 +17,7 @@ over an emulated network or through a real TURN server. Run it from the top fold
 ./run.sh networks    # 15 min. Each step from WebRTC as it comes to the end, on every network
 ./run.sh full        # all of the above, about 40 min
 ./run.sh turn        # 8 min. Calls over this Mac's own line through a real TURN server, see below
-./run.sh line <server near Seoul> <server near Tokyo>   # 25 s. Measures a real line, see bench/line.py
+./run.sh line <server near Seoul> <server near Tokyo>   # 25 s. Measures a real line, see line.py
 ```
 
 A sweep takes about one core.
@@ -40,9 +40,10 @@ calls run one at a time. Each run writes over `results/turn.md` and `results/tur
 
 | file | what it does |
 |---|---|
-| `bench/main.m` | Two WebRTC peers in one process, each with a fake sound card. No real microphone or speaker is opened |
-| `bench/shim.c` | Sits between WebRTC and macOS, so that other work on the Mac does not count as delay. Writes down when each packet to and from a TURN server passed |
+| `main.m` | Two WebRTC peers in one process, each with a fake sound card. No real microphone or speaker is opened |
+| `shim.c` | Sits between WebRTC and macOS, so that other work on the Mac does not count as delay. Writes down when each packet to and from a TURN server passed |
 | `lab/link.go` | Delay, jitter and loss from a seed, hooked into the relay. Same seed, same network |
+| `relay/` | Passes sound between two callers. Neither one sees the other's address |
 | `lab/call.go` | Runs one call and splits its delay into parts |
 | `lab/audio.go` | Finds the delay by matching what was heard with what was said. Also STOI, written from the 2011 paper |
 | `lab/sweep.go`, `lab/plans.go` | Networks, settings, tables |
@@ -50,13 +51,14 @@ calls run one at a time. Each run writes over `results/turn.md` and `results/tur
 | `lab/score.go` | Listening quality from ViSQOL, optional |
 | `lab/player_test.go` | Breaks the line in ways the player has to survive: stalls, longer and shorter ways, a speaker that stops, two clocks |
 | `lab/lines/` | Real lines, as measured: how long each packet took |
-| `bench/line.py` | Measures such a line, for example that of a phone with its hotspot on |
+| `line.py` | Measures such a line, for example that of a phone with its hotspot on |
 | `lab/codec.go` | Opus on its own |
 | `lab/floor.go` | The least delay each network allows |
 
 ## What it needs
 
-- The libraries in `vendor/`, which [`webrtc/build.sh`](../webrtc) makes. `vendor/` is not in git and must stay out.
+- The libraries in `vendor/` in the top folder, which [`webrtc/build.sh`](../webrtc) makes. `vendor/` is not in git and must
+  stay out.
 - Go, Homebrew's `opus` for `lab/codec.go`, and `ffmpeg` for `signal/make.sh`, which makes the test speech on first use.
   The speech is not in git: Apple licenses what its voices say for personal use only.
 

@@ -154,7 +154,7 @@ func record() error {
 		cmd.Env = append(cmd.Env, "BENCH_SOCKETS="+dir)
 	}
 	if c.Config.Build != "" {
-		cmd.Env = append(cmd.Env, "DYLD_FRAMEWORK_PATH=vendor/"+c.Config.Build)
+		cmd.Env = append(cmd.Env, "DYLD_FRAMEWORK_PATH=../vendor/"+c.Config.Build)
 	}
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	go func() { // threads come and go, so keep at it

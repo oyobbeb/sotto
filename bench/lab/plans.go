@@ -96,7 +96,7 @@ func lowDelay() Config {
 		Bwe    bool    `json:"bandwidth_estimation"`
 		Block  int     `json:"speaker_block_samples"`
 	}
-	const name = "settings/low-delay.json"
+	const name = "../settings/low-delay.json"
 	b, err := os.ReadFile(name)
 	if err != nil { // go test runs one folder down
 		b, err = os.ReadFile("../" + name)

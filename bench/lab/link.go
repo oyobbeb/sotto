@@ -11,7 +11,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/oyobbeb/sotto/relay"
+	"github.com/oyobbeb/sotto/bench/relay"
 )
 
 // Profile is one path, mouth side to ear side. Every delay is one way, in milliseconds.

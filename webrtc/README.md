@@ -55,7 +55,7 @@ print(AVAudioSession.sharedInstance().ioBufferDuration)
 ```
 
 On the bench, on a wired line and without real sound hardware, the size changes the delay and not the sound
-([measured](../results/player-block.md)):
+([measured](../bench/results/player-block.md)):
 
 | samples in a block | 120 | 128 | 256 | 512 |
 |---|---|---|---|---|
@@ -96,7 +96,7 @@ delay is not measured yet.
 
 Such a phone can use the `player` build, which keeps WebRTC's processing. The price is 10 ms packets and blocks, 7
 to 8 ms more on every network, plus what the processing itself takes: roughly 15 ms for everything, 10 for echo cancelling
-alone ([measured](../results/processing.md)). A call between the two builds has not been tried.
+alone ([measured](../bench/results/processing.md)). A call between the two builds has not been tried.
 
 ## What each change does, and why it works
 
@@ -143,9 +143,9 @@ to normal at once.
 **What if the speaker stops.** A phone asks for no sound for a moment when it changes from the earpiece to the loudspeaker.
 Packets keep coming in, and without a rule for it they would all wait in front of the speaker from then on. The player
 notices that the speaker is more than 50 ms late, drops what came in meanwhile and goes on at the delay it had
-([measured](../results/speaker-stops.md)).
+([measured](../bench/results/speaker-stops.md)).
 
-`lab/player_test.go` checks all of these, and two sound cards that do not run equally fast.
+`bench/lab/player_test.go` checks all of these, and two sound cards that do not run equally fast.
 
 ## Limits
 
@@ -157,7 +157,7 @@ notices that the speaker is more than 50 ms late, drops what came in meanwhile a
 - When the way gets shorter, the delay follows slowly: 4 s to be sure, then 1% faster. 60 ms less take about 10 s. Only
   100 ms and more are skipped at once.
 - The player guesses more sound than WebRTC's buffer does, because it waits less. `late_cost` in `player.h` sets the
-  trade, and [results](../results) show it.
+  trade, and [results](../bench/results) show it.
 - If the speaker stops for less than 50 ms, the delay goes up by that much and comes down as slowly as when the way gets
   shorter. A speaker that asks for 160 ms of sound at once looks as if it stopped each time, and the sound breaks. 80 ms at
   once works.

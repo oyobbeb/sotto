@@ -19,8 +19,8 @@ Mean delay in ms, 16 measurements per cell. In brackets, the range over single c
 | Wired, 3% of packets lost | 85 (77 to 96) | not run | 47 (41 to 53) | 36 (31 to 41) | **28** (26 to 29) | 22 |
 
 - *Changed values* is WebRTC with a lower buffer and Opus in low-delay mode. *Own player* also replaces the jitter buffer.
-  Each step contains the ones before it. [webrtc/README.md](../webrtc/README.md) says what each one does.
-- The last step turns off WebRTC's own echo cancelling. Read [what that means](../webrtc/README.md) before using it.
+  Each step contains the ones before it. [webrtc/README.md](../../webrtc/README.md) says what each one does.
+- The last step turns off WebRTC's own echo cancelling. Read [what that means](../../webrtc/README.md) before using it.
 - 2.5 ms packets save 2 to 3 ms more, for 253 kbps instead of 142 and 400 packets a second.
 
 ## Why LTE does not reach 50 ms
@@ -42,7 +42,7 @@ Mean ms with the own player and 5 ms packets.
   inferred, not run. Both callers sending over two LTE networks at once get 69 ms offline, if the two do not disturb each
   other ([table](player-ways.md)).
 - 5G ends at 52 with 5 ms packets and 49 with 2.5. That leaves nothing for the phones. The 5G line is partly a guess
-  (`lab/plans.go` says which part), so a real one has to be measured first: `./run.sh line`.
+  (`bench/lab/plans.go` says which part), so a real one has to be measured first: `bench/run.sh line`.
 
 ## How it sounds
 
@@ -99,7 +99,7 @@ more than 12 to recover from that, since 0.1.1 it goes on where it was ([before 
 Calls through Cloudflare's managed TURN service, in place of the emulated network. Measured from one Mac on one Wi-Fi line
 with both callers at the same place, so no distance between two people is in these numbers. 16 measurements per cell from 8
 calls, the range over single calls in brackets ([table](turn.md),
-[how to run it](../bench/README.md#through-a-real-turn-server)).
+[how to run it](../README.md#through-a-real-turn-server)).
 
 | | Delay, ms | Network alone | Waiting for late packets and the speaker | Made-up sound | Packets lost | Listening |
 |---|---|---|---|---|---|---|
@@ -143,7 +143,7 @@ Smaller findings:
 
 ## How far to trust this
 
-- The tool finds known delays with an error of 0.000 ms (`./run.sh ruler`).
+- The tool finds known delays with an error of 0.000 ms (`bench/run.sh ruler`).
 - The parts add up to the measured total within 0.7 ms. Two cases are worse: up to 4 ms where packets get lost, and 14 ms
   with the own player while the phone uploads, because the parts then count sound that was never played.
 - *As it comes* was measured twice and *changed values* three times. The means agree within 1.7 ms.

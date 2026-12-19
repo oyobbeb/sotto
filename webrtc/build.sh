@@ -63,6 +63,6 @@ for name; do
   cp out/sotto/gen/sdk/WebRTC.framework/Headers/*.h $to/WebRTC.framework/Versions/A/Headers/ # the build leaves them out
   rm -rf $to/WebRTC.framework/Versions/A/Versions
   codesign -f -s - $to/WebRTC.framework
-  if [ $count[$name] -ge 4 ]; then mkdir -p $here/../bin && cp out/sotto/sim $here/../bin/; fi
+  if [ $count[$name] -ge 4 ]; then mkdir -p $here/../bench/bin && cp out/sotto/sim $here/../bench/bin/; fi
   echo "built vendor/$name"
 done

@@ -13,11 +13,11 @@ Low-latency, one-on-one voice calls built on WebRTC.
 
 Real calls with WebRTC M150 on one Mac, over emulated networks: 15 ms between the two cities, Wi-Fi and LTE lines replayed
 from measurements, and a 5G line that is partly a guess. Mean of 16 measurements. The phones' own sound hardware is not in
-these numbers. [All results](results/README.md).
+these numbers. [All results](bench/results/README.md).
 
 > Early work. An iPhone made its first call on 2026-12-19, to a Mac over Wi-Fi and a TURN relay: sound blocks of 2.5 ms,
-> a jitter buffer near 9 ms, none of 65,198 packets lost ([numbers](results/phone.md)). Mouth to ear between two phones is
-> not measured yet. The Android library is not here yet.
+> a jitter buffer near 9 ms, none of 65,198 packets lost ([numbers](bench/results/phone.md)). Mouth to ear between
+> two phones is not measured yet. The Android library is not here yet.
 
 ## How it gets there
 
@@ -32,7 +32,7 @@ Milliseconds saved by each step, on top of the one before:
 
 The price: 142 kbps on the wire instead of 59, and more sound made up for late packets, 0.1 to 1.7% instead of 0 to 0.2%.
 ViSQOL rates the speech 4.4 to 4.5, against 4.1 to 4.2 for stock WebRTC. The last step turns off WebRTC's own echo
-cancelling. On iPhones the system does that job. [What each step costs](results/README.md#what-each-step-buys).
+cancelling. On iPhones the system does that job. [What each step costs](bench/results/README.md#what-each-step-buys).
 
 ## What's inside
 
@@ -40,13 +40,12 @@ cancelling. On iPhones the system does that job. [What each step costs](results/
 |---|---|
 | [`webrtc`](webrtc) | Five patches to WebRTC, a jitter buffer of our own, and the script that builds both for macOS and iPhones |
 | [`settings`](settings) | The call settings that go with them |
-| [`bench`](bench) | Measures mouth to ear in real calls on one Mac, over an emulated network or a real TURN server |
-| [`relay`](relay) | Passes sound between two callers. Neither one sees the other's address |
+| [`bench`](bench) | Measures mouth to ear in real calls on one Mac, over an emulated network or a real TURN server. Holds all results |
 
 ## Measure it
 
 ```sh
-./run.sh quick
+bench/run.sh quick
 ```
 
 Takes about 30 seconds. [What you need first](bench/README.md#what-it-needs).
