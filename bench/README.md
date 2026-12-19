@@ -11,7 +11,7 @@ over an emulated network or through a real TURN server. Run it from the top fold
 ./run.sh floor       # 1 s. Arithmetic, no calls: the least delay each network allows
 ./run.sh processing  # 1 min. What WebRTC's own echo cancelling and noise suppression cost
 ./run.sh player      # 2 min. The numbers inside our own player, and the sound block of the phone. Offline, no calls
-./run.sh events      # 5 min. One stall, or a way that gets longer: how much sound is lost, how long the delay stays up
+./run.sh events      # 8 min. A stall, a way that gets longer, or a speaker that stops: how much sound is lost, how long the delay stays up
 ./run.sh settings    # 9 min. One setting at a time, all reachable from an app
 ./run.sh loss        # 7 min. What protects against lost packets, and at what price
 ./run.sh networks    # 15 min. Each step from WebRTC as it comes to the end, on every network
@@ -48,7 +48,7 @@ calls run one at a time. Each run writes over `results/turn.md` and `results/tur
 | `lab/sweep.go`, `lab/plans.go` | Networks, settings, tables |
 | `lab/sim.go` | The same as a call, but offline: real Opus and the real player on a clock that does not wait. Agrees with calls within 1 ms |
 | `lab/score.go` | Listening quality from ViSQOL, optional |
-| `lab/player_test.go` | Breaks the line in ways the player has to survive: stalls, longer and shorter ways, two clocks |
+| `lab/player_test.go` | Breaks the line in ways the player has to survive: stalls, longer and shorter ways, a speaker that stops, two clocks |
 | `lab/lines/` | Real lines, as measured: how long each packet took |
 | `bench/line.py` | Measures such a line, for example that of a phone with its hotspot on |
 | `lab/codec.go` | Opus on its own |

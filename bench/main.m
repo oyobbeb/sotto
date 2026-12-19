@@ -155,8 +155,11 @@ static void *PlayMain(void *arg) {
   RTCAudioDeviceGetPlayoutDataBlock pull = me->_d.getPlayoutData;
   uint64_t epoch = gT0 + me->_playPhaseNs;
   int64_t j = NowNs() > epoch ? (NowNs() - epoch) / period + 2 : 0;
+  // A phone's speaker asks for nothing while the sound moves from the earpiece to the loudspeaker.
+  double stop = [Opt(@"stop_at", @"0") doubleValue] * 1e6, goOn = stop + [Opt(@"stop_ms", @"0") doubleValue] * 1e6;
   for (; me->_playOn && !gStop; j++) {
     if ((j + 1) * me->_io > me->_recLen) break;
+    if (j * period >= stop && j * period < goOn) continue;
     uint64_t due = epoch + (uint64_t)(j * period);
     WaitUntilNs(due);
     Late(&me->_play, j, due);

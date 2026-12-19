@@ -27,8 +27,9 @@ type Profile struct {
 	Stalls           float64 // stalls per second: the link holds everything, then lets it go at once
 	StallLo, StallHi float64
 	Loss             float64 // chance that a packet is lost, independent
-	At               float64 // ms of media time at which the next two happen
+	At               float64 // ms of media time at which the next three happen
 	Stall, Longer    float64 // one stall of this many ms, and how much longer the way is for good from then on
+	Stop             float64 // the speakers ask for no sound for this many ms. Not the network, but a moment like the others
 	Turn             bool    // no emulation: the line this Mac is on, through the TURN server that the environment names
 	Line             string  // a measured line from lines/: each packet takes what a real one took, in the order measured. Two names: both at once
 }

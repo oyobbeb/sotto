@@ -66,6 +66,7 @@ type meta struct {
 type Direction struct {
 	Delay                []float64 // mouth to ear for each 20 ms window with speech, ms
 	At                   []float64 // when, s from the start
+	Began                float64   // when the first packet left, s from the start
 	Early                float64   // median delay in the first 3 s after connecting, ms
 	Match                float64   // mean waveform match, a check on the ruler
 	Found                float64   // share of speech windows where a delay was found
@@ -143,6 +144,9 @@ func record() error {
 	}
 	for k, v := range c.Config.Args {
 		args = append(args, k+"="+v)
+	}
+	if c.Profile.Stop > 0 {
+		args = append(args, fmt.Sprint("stop_at=", c.Profile.At+1000), fmt.Sprint("stop_ms=", c.Profile.Stop))
 	}
 	cmd := exec.Command("bin/bench", args...)
 	cmd.Env = os.Environ()
@@ -350,6 +354,7 @@ func (d *Direction) split(c Call, m meta, mouth, ear sideMeta, i int, log []Pack
 		net = append(net, float64(k.Out-k.In)/1e6)
 		d.LinkLate = max(d.LinkLate, float64(k.Out-k.Due)/1e6)
 	}
+	d.Began = float64(log[0].In-m.T0) / 1e9
 	d.Kbps = float64(bytes) * 8 / (float64(end-begin) / 1e9) / 1000
 
 	var s0, s1 map[string]any

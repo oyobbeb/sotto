@@ -196,6 +196,28 @@ func refine(said, a []float32, m, lag int) (float64, float64) {
 	return float64(lag+i-r) + frac, v[i]
 }
 
+// backAfter is how long after `from` the delay is within 5 ms of normal again, in s, or -1 if that does not happen. Now
+// and then a window matches one pitch period off, so it asks for three in four windows over the next second and not for all.
+func backAfter(at, delay []float64, normal, from float64) float64 {
+	near := func(i int) bool { return math.Abs(delay[i]-normal) <= 5 }
+	for i := range at {
+		if at[i] < from || !near(i) {
+			continue
+		}
+		n, good := 0, 0
+		for k := i; k < len(at) && at[k] < at[i]+1; k++ {
+			n++
+			if near(k) {
+				good++
+			}
+		}
+		if 4*good >= 3*n {
+			return at[i] - from
+		}
+	}
+	return -1
+}
+
 // alignTo rebuilds what the ear should have got: the mouth's signal, moved by the delay found at each moment.
 func alignTo(said []float32, h []Heard, from, to int) []float32 {
 	out := make([]float32, to-from)

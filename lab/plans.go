@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"slices"
 	"strings"
 )
 
@@ -209,11 +210,12 @@ func loss() error {
 // events breaks a quiet line once per call and shows what that costs: made-up sound, and how long the delay stays up.
 func events() error {
 	var jobs []job
-	for _, e := range []struct{ stall, longer float64 }{{100, 0}, {600, 0}, {1300, 0}, {0, 30}, {0, 100}} {
-		p := Profile{Name: fmt.Sprintf("%g ms longer for good", e.longer), Base: 17, Legs: 1, Exp: 0.3, At: 14000, Stall: e.stall, Longer: e.longer}
-		if e.stall > 0 {
-			p.Name = fmt.Sprintf("one stall of %g ms", e.stall)
-		}
+	for _, p := range []Profile{
+		{Name: "one stall of 100 ms", Stall: 100}, {Name: "one stall of 600 ms", Stall: 600}, {Name: "one stall of 1300 ms", Stall: 1300},
+		{Name: "30 ms longer for good", Longer: 30}, {Name: "100 ms longer for good", Longer: 100},
+		{Name: "the speaker stops for 100 ms", Stop: 100}, {Name: "the speaker stops for 200 ms", Stop: 200}, {Name: "the speaker stops for 300 ms", Stop: 300},
+	} {
+		p.Base, p.Legs, p.Exp, p.At = 17, 1, 0.3, 14000
 		for _, c := range []Config{stock, tuned, known, ours10, ours} {
 			jobs = append(jobs, job{c, p})
 		}
@@ -222,9 +224,13 @@ func events() error {
 	if err != nil {
 		return err
 	}
-	text := "| event | setting | made-up sound, s | delay before, ms | 2 to 4 s after it |\n|---|---|---|---|---|\n"
+	text := "| event | setting | made-up sound, s | delay before, ms | 2 to 4 s after it | within 5 ms of before again, s after it |\n|---|---|---|---|---|---|\n"
 	for _, r := range rows {
-		text += fmt.Sprintf("| %s | %s | %.2f | %.0f | %.0f |\n", r.Profile, r.Config, r.Lost, r.Before, r.After)
+		back := "not in every call"
+		if slices.Min(r.Back) >= 0 {
+			back = fmt.Sprintf("%.2f (at most %.2f)", quantile(r.Back, .5), slices.Max(r.Back))
+		}
+		text += fmt.Sprintf("| %s | %s | %.2f | %.0f | %.0f | %s |\n", r.Profile, r.Config, r.Lost, r.Before, r.After, back)
 	}
 	fmt.Print("\n", text)
 	return os.WriteFile("results/events.md", []byte(text), 0o644)

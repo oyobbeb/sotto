@@ -29,6 +29,7 @@ type Row struct {
 	SpeechLo        float64      // the worst single piece
 	Each            [][2]float64 // mean delay and concealed share of each direction
 	Before, After   float64      // networks with one event: delay before it, and 2 to 4 s after
+	Back            []float64    // and how long after it the delay is normal again, s. For each direction, -1 if never
 	Lost            float64      // s of made-up sound in the whole call
 	Dropped         float64      // share of packets that never arrived
 	Kbps            float64
@@ -146,9 +147,14 @@ func report(name string, jobs []job, res [][]result, what string, start time.Tim
 				row.Target += d.Target
 				row.Stoi += d.Stoi
 				if at := jb.profile.At / 1000; at > 0 {
-					// The line counts from the first packet, the sound from the start of the call. They are about 1 s apart.
-					row.Before += d.around(warmup, at)
-					row.After += d.around(at+jb.profile.Stall/1000+3, at+jb.profile.Stall/1000+5)
+					end := d.Began + at + jb.profile.Stall/1000 // the line counts from the first packet, the sound from the start of the call
+					if jb.profile.Stop > 0 {
+						end = 1 + at + jb.profile.Stop/1000
+					}
+					before := d.around(warmup, at)
+					row.Before += before
+					row.After += d.around(end+2, end+4)
+					row.Back = append(row.Back, backAfter(d.At, d.Delay, before, end))
 					row.Lost += d.Concealed * (d.At[len(d.At)-1] - d.At[0])
 				}
 				row.Speech += mean(d.Speech)

@@ -1,8 +1,9 @@
 // One direction of a call without any real time in it: Opus encoder, packets that arrive when a file says so, the player.
 // 26 s of sound take a fraction of a second, so settings can be tried by the hundred. `lab sim` drives it.
 // usage: sim <speech.s16> <first sample> <samples> <samples per packet> <bits/s> <samples per speaker block>
-//            <speaker phase ms> <trial> <arrivals> <out.s16>
+//            <speaker phase ms> <trial> <arrivals> <out.s16> [<ms> <ms>]
 // <arrivals> holds one number per packet, the time in ms at which it comes in, or -1. Sample n is spoken at n/48 ms.
+// The last two stop the speaker: from when on, and for how long. Nobody asks for sound then.
 
 #include <cstdio>
 #include <cstdlib>
@@ -16,10 +17,11 @@
 #include "third_party/opus/src/include/opus.h"
 
 int main(int argc, char** argv) {
-  if (argc != 11) return 2;
+  if (argc != 11 && argc != 13) return 2;
   const int first = atoi(argv[2]), total = atoi(argv[3]), frame = atoi(argv[4]), bitrate = atoi(argv[5]);
   const int block = atoi(argv[6]);
   const double phase = atof(argv[7]);
+  const double stop = argc > 11 ? atof(argv[11]) : 0, go_on = argc > 11 ? stop + atof(argv[12]) : 0;
 
   std::ifstream wav(argv[1], std::ios::binary | std::ios::ate);
   std::vector<int16_t> speech(wav.tellg() / 2);
@@ -54,6 +56,7 @@ int main(int argc, char** argv) {
   auto go = [&](double ms) { clock.AdvanceTimeMicroseconds(1'000'000 + std::llround(ms * 1000) - clock.TimeInMicroseconds()); };
   for (int at = 0; at + block <= total; at += block) {
     const double now = phase + at / 48.0;
+    if (now >= stop && now < go_on) continue;
     for (; next < packets.size() && packets[next].at <= now; ++next) {
       go(packets[next].at);
       webrtc::RTPHeader h;

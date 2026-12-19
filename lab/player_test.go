@@ -7,17 +7,22 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
+	"slices"
+	"sync"
 	"testing"
 )
 
 type heardCall struct {
 	guessed float64 // s of made-up sound, not counting the first 6 s
 	delay   func(from, to float64) float64
+	back    func(normal, from, to float64) float64 // how long from `from` until the delay is normal again, s, or -1
 }
 
 // listen runs the player alone, with 5 ms packets and 2.5 ms blocks. way says how long a packet takes that leaves at `ms`,
-// less than 0 if it is lost. ppm is how much slower the speaker's clock runs than the microphone's.
-func listen(t *testing.T, seed uint64, seconds int, ppm float64, way func(ms float64) float64) heardCall {
+// less than 0 if it is lost. ppm is how much slower the speaker's clock runs than the microphone's. stop is when the speaker
+// stops and for how long, in ms.
+func listen(t *testing.T, seed uint64, seconds int, ppm float64, way func(ms float64) float64, stop ...float64) heardCall {
 	const frame, block = 240, 120
 	if _, err := os.Stat("../" + simBin); err != nil {
 		t.Skip("run webrtc/build.sh first: ", err)
@@ -37,8 +42,12 @@ func listen(t *testing.T, seed uint64, seconds int, ppm float64, way func(ms flo
 		}
 	}
 	f.Close()
-	b, err := exec.Command("../"+simBin, "../signal/speech.s16", "0", fmt.Sprint(seconds*rate), fmt.Sprint(frame), "48000",
-		fmt.Sprint(block), "1.2", os.Getenv("TRIAL"), in, out).Output()
+	args := []string{"../signal/speech.s16", "0", fmt.Sprint(seconds * rate), fmt.Sprint(frame), "48000", fmt.Sprint(block),
+		"1.2", os.Getenv("TRIAL"), in, out}
+	for _, ms := range stop {
+		args = append(args, fmt.Sprint(ms))
+	}
+	b, err := exec.Command("../"+simBin, args...).Output()
 	var said struct{ Concealed float64 }
 	if err == nil {
 		err = json.Unmarshal(b, &said)
@@ -58,6 +67,12 @@ func listen(t *testing.T, seed uint64, seconds int, ppm float64, way func(ms flo
 			lag = append(lag, w.Lag*1000/rate)
 		}
 		return quantile(lag, .5)
+	}, func(normal, from, to float64) float64 {
+		var when, lag []float64
+		for _, w := range track(spoken, heard, int(from*rate), int(to*rate), 0, 1700*rate/1000) {
+			when, lag = append(when, float64(w.At)/rate), append(lag, w.Lag*1000/rate)
+		}
+		return backAfter(when, lag, normal, from)
 	}}
 }
 
@@ -114,6 +129,36 @@ func TestWayGetsShorter(t *testing.T) {
 			if h.guessed > 0.5 || !(h.delay(19, 21) < 17+20) {
 				t.Errorf("%3.0f ms shorter, seed %d: %.2f s guessed, delay %.0f ms, 2 s later %.0f, 7 s later %.0f", x, seed, h.guessed, h.delay(8, 11), h.delay(14, 16), h.delay(19, 21))
 			}
+		}
+	}
+}
+
+// As when a phone changes from the earpiece to the speaker: for a moment nobody asks for sound, and packets keep coming in.
+// They must not wait in the buffer after that, nor when the speaker starts later than the packets do. Stops at many places in
+// the speech, because a pause hides the delay. After more than 2 s the player starts over, and that takes a moment longer.
+func TestSpeakerStops(t *testing.T) {
+	steady := listen(t, 1, 24, 0, quietLine)
+	normal := steady.delay(8, 11)
+	for _, c := range []struct{ from, stop, most float64 }{{0, 100, 1}, {at, 100, .5}, {at, 200, .5}, {at, 300, .5}, {at, 1500, .5}, {at, 2500, 1}} {
+		back, guessed := make([]float64, 12), make([]float64, 12)
+		slots := make(chan struct{}, max(1, runtime.NumCPU()/2))
+		var wg sync.WaitGroup
+		for i := range back {
+			slots <- struct{}{}
+			wg.Go(func() {
+				from := c.from
+				if from > 0 {
+					from += float64(317 * i)
+				}
+				h := listen(t, uint64(i), 24, 0, quietLine, from, c.stop)
+				back[i], guessed[i] = h.back(normal, (from+c.stop)/1000, 23), h.guessed-steady.guessed
+				<-slots
+			})
+		}
+		wg.Wait()
+		t.Logf("%4.0f ms without a speaker from %2.0f s on: delay up for %.2f s, at most %.2f, and at most %.2f s guessed", c.stop, c.from/1000, quantile(back, .5), slices.Max(back), slices.Max(guessed))
+		if slices.Min(back) < 0 || slices.Max(back) > c.most || slices.Max(guessed) > 0.1 {
+			t.Errorf("out of bounds")
 		}
 	}
 }
