@@ -35,13 +35,14 @@ for name; do
   to=$here/../vendor/$name
   if [ $name = ios ]; then
     # Xcode's linker: the one in the checkout cannot read the iPhone SDK of Xcode 27 ("unknown architecture", arm64e.x1)
-    ios='target_os="ios" ios_enable_code_signing=false enable_stripping=true use_lld=false'
+    ios='target_os="ios" ios_enable_code_signing=false enable_stripping=false use_lld=false'
     build ios-arm64 "$ios target_environment=\"device\"" framework_objc
     build ios-arm64-simulator "$ios target_environment=\"simulator\"" framework_objc
     rm -rf $to && mkdir -p $to
     xcodebuild -create-xcframework -output $to/WebRTC.xcframework \
       -framework $src/out/ios-arm64/WebRTC.framework -framework $src/out/ios-arm64-simulator/WebRTC.framework
     for slice in $to/WebRTC.xcframework/*/WebRTC.framework; do
+      xcrun strip -x -S $slice/WebRTC  # not enable_stripping: that llvm-strip can misalign the string table, and Xcode's linker refuses it
       plutil -replace CFBundleShortVersionString -string $version $slice/Info.plist
       codesign -f -s - $slice
       sdk=iphoneos target=arm64-apple-ios14.0

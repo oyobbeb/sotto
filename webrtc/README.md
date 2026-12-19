@@ -37,6 +37,9 @@ webrtc/build.sh <path>/webrtc-checkout/src ios
 This puts `WebRTC.xcframework` into `vendor/ios`: the `sotto` build for iPhones and for the simulator on Apple silicon,
 from iOS 14 on. The module is called `WebRTC`, as Google's is, so an app can have only one of the two.
 
+If an app stops at `ld: mis-aligned LINKEDIT string pool`, the library was stripped with LLVM's `llvm-strip`. Build it
+again and strip it with Xcode's. A second strip does not repair it.
+
 An app has to set three things.
 
 **1. The sound block.** Every block of the phone is waiting time, once at the microphone and once at the speaker. WebRTC
