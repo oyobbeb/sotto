@@ -36,6 +36,8 @@ public final class SottoCall: NSObject {
         didSet { applySpeaker() }
     }
     public var onState: (State) -> Void = { _ in }
+    /// Fills up while the call connects. All of it is there at the second reading
+    public private(set) var connect = SottoConnect()
     /// Once a second while connected
     public var onReading: (SottoReading) -> Void = { _ in }
 
@@ -49,6 +51,10 @@ public final class SottoCall: NSObject {
     private var factory: RTCPeerConnectionFactory?
     private var connection: RTCPeerConnection?
     private var microphone: RTCAudioTrack?
+    /// WebRTC reports the first packet only to the newest object for a receiver, and only while that lives
+    private var receiver: RTCRtpReceiver?
+    /// The same moment on two clocks. getStats uses the wall clock
+    private var began: (clock: ContinuousClock.Instant, wall: Date)?
     private var relayPing: RelayPing?
     private var ticks: Task<Void, Never>?
     private var deadline: Task<Void, Never>?
@@ -69,7 +75,9 @@ public final class SottoCall: NSObject {
 
         let session = AVAudioSession.sharedInstance()
         borrowed = (session.category, session.mode, session.categoryOptions)
+        let asked = ContinuousClock.now
         try session.setCategory(.playAndRecord, mode: .voiceChat, options: sound.categoryOptions)
+        connect.setCategory = (ContinuousClock.now - asked) / .milliseconds(1)
         #if targetEnvironment(simulator)
         // Without the pause iOS can wait for itself and stop the app after 9 s. See "Limits" in webrtc/README.md
         try await Task.sleep(for: .seconds(1))
@@ -109,16 +117,22 @@ public final class SottoCall: NSObject {
             let connection = try makeConnection()
             let offer = try await connection.offer(for: Self.noConstraints)
             try await connection.setLocalDescription(offer)
+            reach(.localDescription)
             reply(.offer, sdp: offer.sdp)
         case .accept(let offer):
             becomeConnecting()
             let connection = try makeConnection()
             try await connection.setRemoteDescription(RTCSessionDescription(type: .offer, sdp: LowDelay.rewrite(offer)))
+            reach(.remoteDescription)
             let answer = try await connection.answer(for: Self.noConstraints)
+            reach(.soundAsked)
             try await connection.setLocalDescription(answer)
+            reach(.localDescription)
             reply(.answer, sdp: answer.sdp)
         case .complete(let answer):
+            reach(.soundAsked)
             try await connection?.setRemoteDescription(RTCSessionDescription(type: .answer, sdp: LowDelay.rewrite(answer)))
+            reach(.remoteDescription)
         case .add(let candidate):
             try await connection?.add(
                 RTCIceCandidate(sdp: candidate.sdp ?? "", sdpMLineIndex: candidate.line ?? 0, sdpMid: candidate.mid)
@@ -138,11 +152,21 @@ public final class SottoCall: NSObject {
 
     private func becomeConnecting() {
         guard state == .waiting else { return }
+        began = (.now, .now)
         state = .connecting
         deadline = Task { [weak self] in
             try? await Task.sleep(for: Self.connectTimeout)
             guard !Task.isCancelled else { return }
             self?.end(.failed)
+        }
+    }
+
+    /// For all threads of WebRTC. Takes the time before it waits for the main actor
+    private nonisolated func reach(_ step: SottoConnect.Step) {
+        let now = ContinuousClock.now
+        Task { @MainActor in
+            guard let began else { return }
+            connect.reach(step, at: (now - began.clock) / .milliseconds(1))
         }
     }
 
@@ -163,6 +187,7 @@ public final class SottoCall: NSObject {
         connection.add(microphone, streamIds: ["sotto"])
         connection.transceivers.forEach { silenceIfNeeded($0.receiver) }
 
+        RTCAudioSession.sharedInstance().add(self)
         self.factory = factory
         self.connection = connection
         relayPing = iceServers.first?.urls.first.flatMap(RelayPing.init)
@@ -215,11 +240,16 @@ public final class SottoCall: NSObject {
         }
     }
 
-    private func tick() async {
-        guard let connection else { return }
+    private func readStats() async -> SottoReading? {
+        guard let connection, let began else { return nil }
         let report = await connection.statistics()
-        guard !Task.isCancelled else { return }
-        var reading = SottoReading(stats: report.statistics.mapValues { ($0.type, $0.values) })
+        let reading = SottoReading(stats: report.statistics.mapValues { ($0.type, $0.values) })
+        connect.reach(reading, at: report.timestamp_us / 1000 - began.wall.timeIntervalSince1970 * 1000)
+        return reading
+    }
+
+    private func tick() async {
+        guard var reading = await readStats(), !Task.isCancelled else { return }
         reading.relayRoundTrip = relayPing?.next()
         reading.sound = SottoReading.Sound(AVAudioSession.sharedInstance())
         onReading(reading)
@@ -231,8 +261,10 @@ public final class SottoCall: NSObject {
         ticks?.cancel()
         deadline?.cancel()
         connection?.close()
+        RTCAudioSession.sharedInstance().remove(self)
         connection = nil
         microphone = nil
+        receiver = nil
         factory = nil
         relayPing = nil
         returnAudioSession()
@@ -254,10 +286,19 @@ public final class SottoCall: NSObject {
 
 extension SottoCall: RTCPeerConnectionDelegate {
     public nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCPeerConnectionState) {
+        if newState == .connected { reach(.dtlsConnected) }
         Task { @MainActor in connectionChanged() }
     }
 
+    /// Not the one without "standardized": that says connected only after DTLS
+    public nonisolated func peerConnection(
+        _ peerConnection: RTCPeerConnection, didChangeStandardizedIceConnectionState newState: RTCIceConnectionState
+    ) {
+        if newState == .connected { reach(.iceConnected) }
+    }
+
     public nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didGenerate candidate: RTCIceCandidate) {
+        reach(.relayCandidate)
         let (sdp, mid, line) = (candidate.sdp, candidate.sdpMid, candidate.sdpMLineIndex)
         Task { @MainActor in reply(.candidate, sdp: sdp, mid: mid, line: line) }
     }
@@ -266,6 +307,8 @@ extension SottoCall: RTCPeerConnectionDelegate {
         _ peerConnection: RTCPeerConnection, didAdd rtpReceiver: RTCRtpReceiver, streams mediaStreams: [RTCMediaStream]
     ) {
         silenceIfNeeded(rtpReceiver)
+        rtpReceiver.delegate = self
+        Task { @MainActor in receiver = rtpReceiver }
     }
 
     public nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didChange stateChanged: RTCSignalingState) {}
@@ -276,4 +319,25 @@ extension SottoCall: RTCPeerConnectionDelegate {
     public nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCIceGatheringState) {}
     public nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didRemove candidates: [RTCIceCandidate]) {}
     public nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didOpen dataChannel: RTCDataChannel) {}
+}
+
+extension SottoCall: RTCRtpReceiverDelegate {
+    public nonisolated func rtpReceiver(_ rtpReceiver: RTCRtpReceiver, didReceiveFirstPacketFor mediaType: RTCRtpMediaType) {
+        reach(.firstPacket)
+        Task { @MainActor in
+            // Long enough for the first sound to be played
+            try? await Task.sleep(for: .milliseconds(100))
+            _ = await readStats()
+        }
+    }
+}
+
+extension SottoCall: RTCAudioSessionDelegate {
+    public nonisolated func audioSessionDidStartPlayOrRecord(_ session: RTCAudioSession) {
+        reach(.sessionAsked)
+    }
+
+    public nonisolated func audioSession(_ audioSession: RTCAudioSession, didSetActive active: Bool) {
+        if active { reach(.sessionActive) }
+    }
 }

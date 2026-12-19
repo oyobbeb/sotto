@@ -18,6 +18,8 @@ public nonisolated struct SottoReading: Equatable, Sendable {
     var samplesReceived = 0.0
     var samplesConcealed = 0.0
     var samplesConcealedSilently = 0.0
+    /// In seconds
+    var microphoneDuration = 0.0
 
     /// What iOS really gave. It can differ from what was asked for
     public struct Sound: Equatable, Sendable {
@@ -79,6 +81,7 @@ public nonisolated struct SottoReading: Equatable, Sendable {
         samplesConcealed = number(inbound, "concealedSamples") ?? 0
         samplesConcealedSilently = number(inbound, "silentConcealedSamples") ?? 0
         packetsSent = Int(number(first("outbound-rtp"), "packetsSent") ?? 0)
+        microphoneDuration = number(first("media-source"), "totalSamplesDuration") ?? 0
 
         let pair = linked(first("transport"), "selectedCandidatePairId")
         peerRoundTrip = number(pair, "currentRoundTripTime")
