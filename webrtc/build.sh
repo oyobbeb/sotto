@@ -44,6 +44,12 @@ for name; do
     for slice in $to/WebRTC.xcframework/*/WebRTC.framework; do
       plutil -replace CFBundleShortVersionString -string $version $slice/Info.plist
       codesign -f -s - $slice
+      sdk=iphoneos target=arm64-apple-ios14.0
+      [[ ${slice:h:t} = *-simulator ]] && sdk=iphonesimulator target+=-simulator
+      echo '@import WebRTC; int main() { return !RTCInitializeSSL(); }' |
+        xcrun --sdk $sdk clang -target $target -fmodules -fobjc-arc -x objective-c - -F ${slice:h} -framework WebRTC -o /dev/null ||
+        { echo "an app cannot link ${slice:h:t}"; exit 1; }
+      echo "an app links ${slice:h:t}"
     done
     echo "built vendor/ios"
     continue
