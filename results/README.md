@@ -88,6 +88,29 @@ One event in a quiet wired call ([table](events.md)). Delay is 2 to 4 s after it
 "Silence" is made-up sound, which fades out after a moment. The price for being back at once: WebRTC plays the words of a
 stall late, the player drops them.
 
+## Over a real relay
+
+Calls through Cloudflare's managed TURN service, in place of the emulated network. Measured from one Mac on one Wi-Fi line
+with both callers at the same place, so no distance between two people is in these numbers. 16 measurements per cell from 8
+calls, the range over single calls in brackets ([table](turn.md),
+[how to run it](../bench/README.md#through-a-real-turn-server)).
+
+| | Delay, ms | Network alone | Waiting for late packets and the speaker | Made-up sound | Packets lost | Listening |
+|---|---|---|---|---|---|---|
+| Own player, 5 ms packets, real relay | **21** (15 to 28) | 5.2 | 7.8 | 1.02% | 0 of 62,080 | 4.46 |
+| The same on an emulated line | **17** (16 to 18) | 4.7 | 4.1 | 0.16% | none | 4.51 |
+| WebRTC as it comes, real relay | 63 (54 to 69) | 4.8 | 31.0 | 0.00% | 0 of 15,664 | 4.17 |
+| The same on an emulated line | 65 (53 to 72) | 4.8 | 33.1 | 0.00% | none | 4.17 |
+
+- **Slow packets on the Wi-Fi limit the number.** The one call without any took 15 ms. In four more calls the Mac also pinged
+  its own router. Next to 76 to 87% of the packets that took over 10 ms, a ping to the router was slow too (over 5 ms).
+  Next to the quick packets it was 1 to 2%.
+- The emulated line is 4 ms faster because it is smoother than the real one was. It has the times of bare packets sent
+  earlier that day, 99 of 100 within 7 ms. During the calls that was 14 ms on average, and 5 to 24 in single ones. Given the
+  exact packet times of the real calls, the emulator gets 20.8 ms, at most 1.1 ms off in any of the 16 measurements.
+- No packet overtook another. The four calls with the pings had a mean of 20.8 ms as well.
+- Not measured: phones, mobile networks, two callers at different places, another hour.
+
 ## What each step buys
 
 Mean ms saved by each step, on top of the one before.
