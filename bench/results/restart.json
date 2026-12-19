@@ -1,0 +1,302 @@
+[
+ {
+  "What": "old line stays",
+  "Gap": 17.66775,
+  "Lost": 0,
+  "Guessed": 35,
+  "GuessedBefore": 0,
+  "Before": 20.04233351616548,
+  "After": 18.123533173681132,
+  "Back": 0
+ },
+ {
+  "What": "old line stays",
+  "Gap": 20.021666,
+  "Lost": 0,
+  "Guessed": 55,
+  "GuessedBefore": 0,
+  "Before": 20.624667154822944,
+  "After": 20.723206712789054,
+  "Back": 0
+ },
+ {
+  "What": "old line gone",
+  "Gap": 246.666791,
+  "Lost": 0,
+  "Guessed": 250,
+  "GuessedBefore": 80,
+  "Before": 20.673159623975373,
+  "After": 18.07357456029952,
+  "Back": 0
+ },
+ {
+  "What": "old line gone",
+  "Gap": 294.627334,
+  "Lost": 1,
+  "Guessed": 295,
+  "GuessedBefore": 80,
+  "Before": 18.227971143825137,
+  "After": 18.22810659666994,
+  "Back": 0
+ },
+ {
+  "What": "old line gone, checks every 48 ms",
+  "Gap": 105.025084,
+  "Lost": 0,
+  "Guessed": 195,
+  "GuessedBefore": 35,
+  "Before": 25.69522088031756,
+  "After": 20.602674340109637,
+  "Back": 2.4399999999999995
+ },
+ {
+  "What": "old line gone, checks every 48 ms",
+  "Gap": 145.219041,
+  "Lost": 0,
+  "Guessed": 250,
+  "GuessedBefore": 30,
+  "Before": 25.495957534094043,
+  "After": 23.09912236488485,
+  "Back": 0.22000000000000064
+ },
+ {
+  "What": "old line stays",
+  "Gap": 12.527625,
+  "Lost": 0,
+  "Guessed": 15,
+  "GuessedBefore": 0,
+  "Before": 19.173340404983385,
+  "After": 19.17377815779809,
+  "Back": 0
+ },
+ {
+  "What": "old line stays",
+  "Gap": 16.068958,
+  "Lost": 0,
+  "Guessed": 35,
+  "GuessedBefore": 15,
+  "Before": 16.575609452578504,
+  "After": 16.57704920972552,
+  "Back": 0
+ },
+ {
+  "What": "old line gone",
+  "Gap": 234.830208,
+  "Lost": 1,
+  "Guessed": 270,
+  "GuessedBefore": 35,
+  "Before": 19.341892255968325,
+  "After": 19.07414216198761,
+  "Back": 0.2400000000000002
+ },
+ {
+  "What": "old line gone",
+  "Gap": 274.762417,
+  "Lost": 1,
+  "Guessed": 305,
+  "GuessedBefore": 15,
+  "Before": 21.643514945047425,
+  "After": 19.24901539400296,
+  "Back": 0
+ },
+ {
+  "What": "old line gone, checks every 48 ms",
+  "Gap": 122.964042,
+  "Lost": 1,
+  "Guessed": 195,
+  "GuessedBefore": 25,
+  "Before": 19.17290986687903,
+  "After": 19.17298819183845,
+  "Back": 0
+ },
+ {
+  "What": "old line gone, checks every 48 ms",
+  "Gap": 211.095916,
+  "Lost": 1,
+  "Guessed": 280,
+  "GuessedBefore": 30,
+  "Before": 19.148388620738412,
+  "After": 19.224273877379346,
+  "Back": 0.22000000000000064
+ },
+ {
+  "What": "old line stays",
+  "Gap": 10.860834,
+  "Lost": 0,
+  "Guessed": 45,
+  "GuessedBefore": 20,
+  "Before": 20.196514345964978,
+  "After": 17.599139019597757,
+  "Back": 0
+ },
+ {
+  "What": "old line stays",
+  "Gap": 15.672292,
+  "Lost": 0,
+  "Guessed": 55,
+  "GuessedBefore": 15,
+  "Before": 17.624017300682553,
+  "After": 20.248570606518463,
+  "Back": 0
+ },
+ {
+  "What": "old line gone",
+  "Gap": 260.630834,
+  "Lost": 0,
+  "Guessed": 260,
+  "GuessedBefore": 30,
+  "Before": 22.57056153516919,
+  "After": 17.548156622719233,
+  "Back": 0
+ },
+ {
+  "What": "old line gone",
+  "Gap": 355.694375,
+  "Lost": 1,
+  "Guessed": 360,
+  "GuessedBefore": 55,
+  "Before": 20.072553184644374,
+  "After": 17.67294153699789,
+  "Back": 0.35999999999999943
+ },
+ {
+  "What": "old line gone, checks every 48 ms",
+  "Gap": 104.878958,
+  "Lost": 1,
+  "Guessed": 145,
+  "GuessedBefore": 30,
+  "Before": 17.624525404418065,
+  "After": 22.496678398726573,
+  "Back": 0.27999999999999936
+ },
+ {
+  "What": "old line gone, checks every 48 ms",
+  "Gap": 149.737083,
+  "Lost": 1,
+  "Guessed": 195,
+  "GuessedBefore": 25,
+  "Before": 17.599210277438402,
+  "After": 20.099627179245065,
+  "Back": 0.16000000000000014
+ },
+ {
+  "What": "old line stays",
+  "Gap": 13.803417,
+  "Lost": 0,
+  "Guessed": 55,
+  "GuessedBefore": 60,
+  "Before": 18.722467582380418,
+  "After": 26.171976745891598,
+  "Back": 3.619999999999999
+ },
+ {
+  "What": "old line stays",
+  "Gap": 13.795542,
+  "Lost": 0,
+  "Guessed": 40,
+  "GuessedBefore": 45,
+  "Before": 18.723684530582673,
+  "After": 26.14806150504571,
+  "Back": 4.32
+ },
+ {
+  "What": "old line gone",
+  "Gap": 226.501833,
+  "Lost": 1,
+  "Guessed": 245,
+  "GuessedBefore": 0,
+  "Before": 18.72578007012082,
+  "After": 18.72422228782191,
+  "Back": 0
+ },
+ {
+  "What": "old line gone",
+  "Gap": 256.356084,
+  "Lost": 0,
+  "Guessed": 285,
+  "GuessedBefore": 20,
+  "Before": 18.573976506978056,
+  "After": 21.24343604224685,
+  "Back": 0
+ },
+ {
+  "What": "old line gone, checks every 48 ms",
+  "Gap": 101.245625,
+  "Lost": 0,
+  "Guessed": 125,
+  "GuessedBefore": 20,
+  "Before": 18.69861991349997,
+  "After": 18.698395712706816,
+  "Back": 0.14000000000000057
+ },
+ {
+  "What": "old line gone, checks every 48 ms",
+  "Gap": 145.750666,
+  "Lost": 1,
+  "Guessed": 175,
+  "GuessedBefore": 30,
+  "Before": 18.59898999208906,
+  "After": 21.223312415783873,
+  "Back": 0.16000000000000014
+ },
+ {
+  "What": "old line stays",
+  "Gap": 15.753583,
+  "Lost": 0,
+  "Guessed": 45,
+  "GuessedBefore": 40,
+  "Before": 17.1993359222935,
+  "After": 19.64810987232133,
+  "Back": 0
+ },
+ {
+  "What": "old line stays",
+  "Gap": 18.048416,
+  "Lost": 0,
+  "Guessed": 35,
+  "GuessedBefore": 35,
+  "Before": 19.67336811499396,
+  "After": 19.67165627458038,
+  "Back": 0
+ },
+ {
+  "What": "old line gone",
+  "Gap": 201.40775,
+  "Lost": 0,
+  "Guessed": 205,
+  "GuessedBefore": 5,
+  "Before": 19.748363820670892,
+  "After": 19.748628787504483,
+  "Back": 0
+ },
+ {
+  "What": "old line gone",
+  "Gap": 295.302958,
+  "Lost": 1,
+  "Guessed": 317.2916666666667,
+  "GuessedBefore": 25,
+  "Before": 17.224749728552304,
+  "After": 17.125697619401976,
+  "Back": 0.3200000000000003
+ },
+ {
+  "What": "old line gone, checks every 48 ms",
+  "Gap": 105.559,
+  "Lost": 1,
+  "Guessed": 130,
+  "GuessedBefore": 20,
+  "Before": 19.549652120467293,
+  "After": 19.548091452145634,
+  "Back": 0.14000000000000057
+ },
+ {
+  "What": "old line gone, checks every 48 ms",
+  "Gap": 151.142083,
+  "Lost": 1,
+  "Guessed": 165,
+  "GuessedBefore": 45,
+  "Before": 16.9999582163573,
+  "After": 19.498532633090093,
+  "Back": 0.16000000000000014
+ }
+]
