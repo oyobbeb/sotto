@@ -1,22 +1,47 @@
 # Sotto
 
-Voice calls between two people with as little delay as possible. Built on Google's WebRTC.
+Low-latency, one-on-one voice calls built on WebRTC.
 
-**Goal:** 50 ms from one person's microphone to the other's speaker, between Seoul and Tokyo.
+**Goal:** 50 ms mouth to ear between Seoul and Tokyo.
 
-So far 27 ms on a wired line, 37 on Wi-Fi, 52 on 5G and 79 on LTE, without the phones' own sound hardware.
-[All results](results/README.md).
+| Both callers on | Stock WebRTC | Sotto | Network alone |
+|---|---:|---:|---:|
+| Wired | 77 ms | **27 ms** | 17 ms |
+| Wi-Fi | 112 ms | **37 ms** | 21 ms |
+| 5G | 99 ms | **52 ms** | 34 ms |
+| LTE | 173 ms | **79 ms** | 51 ms |
 
-> Early work. The iOS library builds and runs in the simulator, but no phone has run it. The Android library is not here yet.
+Real calls with WebRTC M150 on one Mac, over emulated networks: 15 ms between the two cities, Wi-Fi and LTE lines replayed
+from measurements, and a 5G line that is partly a guess. Mean of 16 measurements. The phones' own sound hardware is not in
+these numbers. [All results](results/README.md).
+
+> Early work. An iPhone made its first call on 2026-12-19, to a Mac over Wi-Fi and a TURN relay: sound blocks of 2.5 ms,
+> a jitter buffer near 9 ms, none of 65,198 packets lost ([numbers](results/phone.md)). Mouth to ear between two phones is
+> not measured yet. The Android library is not here yet.
+
+## How it gets there
+
+Milliseconds saved by each step, on top of the one before:
+
+| Step | Wired | Wi-Fi | 5G | LTE |
+|---|---:|---:|---:|---:|
+| Settings alone: 10 ms packets, a jitter buffer that forgets quickly, no bandwidth estimation | 23 | 31 | 18 | 31 |
+| Lower limits in NetEq, Opus in restricted low-delay mode | 12 | 14 | 15 | 19 |
+| A jitter buffer of our own in place of NetEq | 6 | 23 | 8 | 36 |
+| 5 ms packets, sound in blocks of 2.5 ms | 8 | 7 | 7 | 7 |
+
+The price: 142 kbps on the wire instead of 59, and more sound made up for late packets, 0.1 to 1.7% instead of 0 to 0.2%.
+ViSQOL rates the speech 4.4 to 4.5, against 4.1 to 4.2 for stock WebRTC. The last step turns off WebRTC's own echo
+cancelling. On iPhones the system does that job. [What each step costs](results/README.md#what-each-step-buys).
 
 ## What's inside
 
 | Folder | What it does |
 |---|---|
+| [`webrtc`](webrtc) | Five patches to WebRTC, a jitter buffer of our own, and the script that builds both for macOS and iPhones |
+| [`settings`](settings) | The call settings that go with them |
+| [`bench`](bench) | Measures mouth to ear in real calls on one Mac, over an emulated network or a real TURN server |
 | [`relay`](relay) | Passes sound between two callers. Neither one sees the other's address |
-| [`settings`](settings) | WebRTC settings tuned for low delay |
-| [`webrtc`](webrtc) | Our changes to WebRTC, as patches, and a script that builds it |
-| [`bench`](bench) | Measures the delay from mouth to ear on one Mac |
 
 ## Measure it
 
