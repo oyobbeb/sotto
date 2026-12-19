@@ -1,7 +1,9 @@
 package main
 
 import (
+	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -77,7 +79,7 @@ type Direction struct {
 	Packets, Lost        int
 	Padding              int     // packets without sound
 	SendMax              float64 // longest send, ms: a big number means this Mac was busy, not WebRTC
-	LinkLate             float64 // worst lateness of the emulator, ms
+	LinkLate             float64 // worst lateness of the emulator, or of this Mac in picking up a packet from a real line, ms
 	DevLate              float64 // worst lateness of an audio tick, ms
 }
 
@@ -124,6 +126,8 @@ func record() error {
 	var links [2]*Link
 	if c.Direct > 0 {
 		args = append(args, fmt.Sprint("direct=", c.Direct))
+	} else if c.Profile.Turn {
+		args = append(args, fmt.Sprint("ptime=", math.Ceil(c.Config.Ptime)))
 	} else {
 		for i := range links {
 			links[i] = NewLink(c.Profile, c.Seed*2+uint64(i), c.Seconds+5)
@@ -141,7 +145,10 @@ func record() error {
 		args = append(args, k+"="+v)
 	}
 	cmd := exec.Command("bin/bench", args...)
-	cmd.Env = append(os.Environ(), "BENCH_SOCKETS="+dir)
+	cmd.Env = os.Environ()
+	if !c.Profile.Turn {
+		cmd.Env = append(cmd.Env, "BENCH_SOCKETS="+dir)
+	}
 	if c.Config.Build != "" {
 		cmd.Env = append(cmd.Env, "DYLD_FRAMEWORK_PATH=vendor/"+c.Config.Build)
 	}
@@ -160,8 +167,37 @@ func record() error {
 			logs[i] = l.Log
 		}
 	}
+	if c.Profile.Turn {
+		var err error
+		if logs, err = readPassed(dir); err != nil {
+			return err
+		}
+	}
 	b, _ := json.Marshal(logs)
 	return os.WriteFile(filepath.Join(dir, "relay.json"), b, 0o644)
+}
+
+func readPassed(dir string) (logs [2][]*Packet, err error) {
+	var m meta
+	b, err := os.ReadFile(filepath.Join(dir, "meta.json"))
+	if err == nil {
+		err = json.Unmarshal(b, &m)
+	}
+	if err != nil {
+		return logs, err
+	}
+	if b, err = os.ReadFile(filepath.Join(dir, "packets.bin")); err != nil {
+		return logs, err
+	}
+	list := make([]passed, len(b)/binary.Size(passed{}))
+	if _, err = binary.Decode(b, binary.LittleEndian, list); err != nil {
+		return logs, err
+	}
+	logs = overTurn(list, uint32(num(m.Stats[len(m.Stats)-1].A["outbound-rtp"]["ssrc"])))
+	if len(logs[0]) == 0 || len(logs[1]) == 0 {
+		return logs, errors.New("no sound went through the TURN server")
+	}
+	return logs, nil
 }
 
 func (c Call) analyze(dir string) ([]Direction, error) {

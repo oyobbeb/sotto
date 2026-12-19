@@ -14,7 +14,7 @@ import (
 	"github.com/oyobbeb/sotto/relay"
 )
 
-// Profile is one emulated path, mouth side to ear side. Every delay is one way, in milliseconds.
+// Profile is one path, mouth side to ear side. Every delay is one way, in milliseconds.
 type Profile struct {
 	Name             string
 	Source           string // where the numbers come from
@@ -29,6 +29,7 @@ type Profile struct {
 	Loss             float64 // chance that a packet is lost, independent
 	At               float64 // ms of media time at which the next two happen
 	Stall, Longer    float64 // one stall of this many ms, and how much longer the way is for good from then on
+	Turn             bool    // no emulation: the line this Mac is on, through the TURN server that the environment names
 	Line             string  // a measured line from lines/: each packet takes what a real one took, in the order measured. Two names: both at once
 }
 
@@ -113,6 +114,44 @@ type Packet struct {
 	Due     int64 // when it should have gone out
 	Lost    bool
 	Padding bool // no sound in it: WebRTC fills up its bandwidth tests with these
+}
+
+// passed is one packet to or from a TURN server, as bench/shim.c wrote it down.
+type passed struct {
+	Ns, Waited int64
+	Size, In   int32
+	RTP        [16]byte
+}
+
+// overTurn says of a call over a real line what the emulator would have written down about it. ofA is the SSRC of side A.
+func overTurn(list []passed, ofA uint32) (logs [2][]*Packet) {
+	type id struct {
+		ssrc uint32
+		seq  uint16
+	}
+	sent := map[id]*Packet{}
+	for _, in := range []int32{0, 1} {
+		for _, p := range list {
+			seq, ts, ok := rtpHeader(p.RTP[:])
+			if !ok || p.In != in {
+				continue
+			}
+			ssrc := binary.BigEndian.Uint32(p.RTP[8:])
+			k := sent[id{ssrc, seq}]
+			if in == 0 {
+				k = &Packet{Seq: seq, TS: ts, Size: int(p.Size), In: p.Ns, Lost: true, Padding: p.RTP[0]&0x20 != 0}
+				sent[id{ssrc, seq}] = k
+				side := 1
+				if ssrc == ofA {
+					side = 0
+				}
+				logs[side] = append(logs[side], k)
+			} else if k != nil && k.Lost { // the first copy counts
+				k.Lost, k.Out, k.Due = false, p.Ns, p.Ns-p.Waited
+			}
+		}
+	}
+	return logs
 }
 
 // Link delays and drops packets in one direction. It keeps them in order, as one flow over one radio link does.

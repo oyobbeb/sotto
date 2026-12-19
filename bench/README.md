@@ -1,7 +1,8 @@
 # Bench
 
 Measures how long speech takes from one caller's microphone to the other caller's speaker inside WebRTC, on one Mac,
-over an emulated network. Run it from the top folder. Each run writes its tables to [`results`](../results).
+over an emulated network or through a real TURN server. Run it from the top folder. Each run writes its tables to
+[`results`](../results).
 
 ```
 ./run.sh ruler       # 15 s. Proves the measuring tool on delays known beforehand. Fails above 0.1 ms error
@@ -14,7 +15,8 @@ over an emulated network. Run it from the top folder. Each run writes its tables
 ./run.sh settings    # 9 min. One setting at a time, all reachable from an app
 ./run.sh loss        # 7 min. What protects against lost packets, and at what price
 ./run.sh networks    # 15 min. Each step from WebRTC as it comes to the end, on every network
-./run.sh full        # all of it, about 40 min
+./run.sh full        # all of the above, about 40 min
+./run.sh turn        # 8 min. Calls over this Mac's own line through a real TURN server, see below
 ./run.sh line <server near Seoul> <server near Tokyo>   # 25 s. Measures a real line, see bench/line.py
 ```
 
@@ -22,12 +24,24 @@ A sweep takes about one core.
 
 `DBG=1` prints why a call was repeated. `KEEP=1` keeps the recorded sound in `out/`.
 
+## Through a real TURN server
+
+Set three variables, then run `./run.sh turn`. Any TURN server will do.
+
+- `SOTTO_TURN_URLS`: its addresses with commas between them, such as `turn:<server>:3478?transport=udp`. Only UDP is used
+- `SOTTO_TURN_USERNAME`
+- `SOTTO_TURN_CREDENTIAL`
+
+Both callers are on this Mac, and all sound between them goes through the server. Next to each real call runs the same call
+over an emulated line, whose numbers are in `turn` in `lab/plans.go`. Change them when you measure another server. Real
+calls run one at a time. Each run writes over `results/turn.md` and `results/turn.json`.
+
 ## Files
 
 | file | what it does |
 |---|---|
 | `bench/main.m` | Two WebRTC peers in one process, each with a fake sound card. No real microphone or speaker is opened |
-| `bench/shim.c` | Sits between WebRTC and macOS, so that other work on the Mac does not count as delay |
+| `bench/shim.c` | Sits between WebRTC and macOS, so that other work on the Mac does not count as delay. Writes down when each packet to and from a TURN server passed |
 | `lab/link.go` | Delay, jitter and loss from a seed, hooked into the relay. Same seed, same network |
 | `lab/call.go` | Runs one call and splits its delay into parts |
 | `lab/audio.go` | Finds the delay by matching what was heard with what was said. Also STOI, written from the 2011 paper |
@@ -68,10 +82,11 @@ A sweep takes about one core.
 - Two phones' clocks sit anywhere against each other, which moves the delay by up to 10 ms. The runs spread evenly over
   those positions.
 - Nothing from the first 6 s counts, apart from the `first 3 s` column. The jitter buffer is still settling then.
-- Packets travel over Unix sockets, which WebRTC takes for UDP. On UDP loopback macOS held single packets for up to
-  27 ms while other programs ran. On Unix sockets the worst was 0.03 ms.
+- On an emulated network packets travel over Unix sockets, which WebRTC takes for UDP. On UDP loopback macOS held single
+  packets for up to 27 ms while other programs ran. On Unix sockets the worst was 0.03 ms.
 - A call is thrown away and repeated when an audio tick or the relay ran more than 3 ms late, or a packet left more than
-  one frame plus 5 ms late. The table shows how often (`redone`).
+  one frame plus 5 ms late. With a real TURN server also when a packet lay in this Mac for more than 3 ms after it came in.
+  The table shows how often (`redone`).
 - The same seed gives the same network, not the same delay. WebRTC's jitter buffer settles in a different place each
   time, often 15 ms apart. `single runs` shows the range. Compare the `mean` column, which repeats within about 2 ms.
 - Networks with a measured line replay what real packets took, one after the other, each call from another place in the

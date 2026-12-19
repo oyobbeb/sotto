@@ -30,6 +30,7 @@ type Row struct {
 	Each            [][2]float64 // mean delay and concealed share of each direction
 	Before, After   float64      // networks with one event: delay before it, and 2 to 4 s after
 	Lost            float64      // s of made-up sound in the whole call
+	Dropped         float64      // share of packets that never arrived
 	Kbps            float64
 	Match           float64
 	Found           float64
@@ -156,6 +157,7 @@ func report(name string, jobs []job, res [][]result, what string, start time.Tim
 				row.Each = append(row.Each, [2]float64{mean(d.Delay), d.Concealed})
 				row.StoiLo = min(row.StoiLo, d.Stoi)
 				row.Kbps += d.Kbps
+				row.Dropped += float64(d.Lost) / float64(max(d.Packets, 1))
 				row.Match += d.Match
 				row.Found += d.Found
 				for k, p := range row.Split.parts() {
@@ -167,7 +169,7 @@ func report(name string, jobs []job, res [][]result, what string, start time.Tim
 			continue
 		}
 		n := float64(row.Runs)
-		for _, p := range append(row.Split.parts(), &row.Early, &row.Concealed, &row.Stretched, &row.Target, &row.Stoi, &row.Before, &row.After, &row.Lost, &row.Speech, &row.Audio, &row.Kbps, &row.Match, &row.Found) {
+		for _, p := range append(row.Split.parts(), &row.Early, &row.Concealed, &row.Stretched, &row.Target, &row.Stoi, &row.Before, &row.After, &row.Lost, &row.Dropped, &row.Speech, &row.Audio, &row.Kbps, &row.Match, &row.Found) {
 			*p /= n
 		}
 		row.Median, row.P95 = quantile(all, .5), quantile(all, .95)
@@ -201,19 +203,19 @@ func (s *Split) parts() []*float64 {
 
 func table(rows []Row) string {
 	var b strings.Builder
-	b.WriteString("| network | setting | median ms | p95 ms | single runs | first 3 s | concealed % | stretched % | STOI (worst) | listening, speech (worst) | listening, all | wire kbps | frame | codec | send | network | buffer | not explained | mean | target | redone |\n")
-	b.WriteString("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n")
+	b.WriteString("| network | setting | median ms | p95 ms | single runs | first 3 s | concealed % | packets lost % | stretched % | STOI (worst) | listening, speech (worst) | listening, all | wire kbps | frame | codec | send | network | buffer | not explained | mean | target | redone |\n")
+	b.WriteString("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n")
 	for _, r := range rows {
 		s := r.Split
 		heard := "not asked | "
 		if r.Speech > 0 {
 			heard = fmt.Sprintf("%.2f (%.2f) | %.2f", r.Speech, r.SpeechLo, r.Audio)
 		}
-		fmt.Fprintf(&b, "| %s | %s | **%.1f** | %.1f | %.0f to %.0f | %.0f | %.2f | %.2f | %.3f (%.3f) | %s | %.0f | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.0f | %d |\n",
-			r.Profile, r.Config, r.Median, r.P95, r.Lo, r.Hi, r.Early, 100*r.Concealed, 100*r.Stretched, r.Stoi, r.StoiLo, heard, r.Kbps,
+		fmt.Fprintf(&b, "| %s | %s | **%.1f** | %.1f | %.0f to %.0f | %.0f | %.2f | %.2f | %.2f | %.3f (%.3f) | %s | %.0f | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.1f | %.0f | %d |\n",
+			r.Profile, r.Config, r.Median, r.P95, r.Lo, r.Hi, r.Early, 100*r.Concealed, 100*r.Dropped, 100*r.Stretched, r.Stoi, r.StoiLo, heard, r.Kbps,
 			s.Framing, s.Look, s.Send, s.Net, s.Buffer, s.Rest, s.Total, r.Target, r.Thrown)
 		if math.Abs(r.Found-1) > 0.05 {
-			fmt.Fprintf(&b, "| | ^ delay found in only %.0f%% of speech | | | | | | | | | | | | | | | | | | | |\n", 100*r.Found)
+			fmt.Fprintf(&b, "| | ^ delay found in only %.0f%% of speech | | | | | | | | | | | | | | | | | | | | |\n", 100*r.Found)
 		}
 	}
 	return b.String()

@@ -2,6 +2,7 @@
 // The fake microphone "speaks" a wav file on a fixed time grid. The fake speaker records what WebRTC hands it on
 // another fixed grid. Both grids are written to meta.json, so the analyzer can turn "which sample" into "what time".
 // Media goes through the UDP relay: each side is told the relay's port instead of the other side's port.
+// Without ports it goes over the real line, through the TURN server that the environment names.
 //
 // usage: bench key=value ...   (see Opt() calls in main)
 
@@ -56,6 +57,8 @@ static void BoostAllThreads(void) {
 
 static NSDictionary<NSString *, NSString *> *gArgs;
 static NSString *Opt(NSString *k, NSString *def) { return gArgs[k] ?: def; }
+static BOOL OverTurn(void) { return !gArgs[@"port_a"]; }
+extern void SavePackets(const char *path);  // bench/shim.c
 
 static int16_t *gWav;
 static int64_t gWavLen;
@@ -266,6 +269,17 @@ static const int64_t cap = 1 << 20;
 @property(strong) FakeDevice *dev;
 @property(strong) dispatch_semaphore_t gathered, connected;
 @end
+static RTCIceServer *TurnServer(void) {
+  NSDictionary<NSString *, NSString *> *env = NSProcessInfo.processInfo.environment;
+  NSMutableArray *udp = [NSMutableArray new];
+  for (NSString *u in [env[@"SOTTO_TURN_URLS"] componentsSeparatedByString:@","])
+    if ([u hasPrefix:@"turn:"] && ![u containsString:@"transport=tcp"]) [udp addObject:u];
+  if (!udp.count) { fprintf(stderr, "bench: no turn: address for UDP in SOTTO_TURN_URLS\n"); exit(2); }
+  return [[RTCIceServer alloc] initWithURLStrings:udp
+                                         username:env[@"SOTTO_TURN_USERNAME"]
+                                       credential:env[@"SOTTO_TURN_CREDENTIAL"]];
+}
+
 @implementation Peer
 - (void)peerConnection:(RTCPeerConnection *)pc didChangeSignalingState:(RTCSignalingState)s {}
 - (void)peerConnection:(RTCPeerConnection *)pc didAddStream:(RTCMediaStream *)s {}
@@ -290,14 +304,18 @@ static const int64_t cap = 1 << 20;
   _connected = dispatch_semaphore_create(0);
   _factory = [[RTCPeerConnectionFactory alloc] initWithEncoderFactory:nil decoderFactory:nil audioDevice:dev];
   RTCPeerConnectionFactoryOptions *o = [RTCPeerConnectionFactoryOptions new];
-  o.ignoreLoopbackNetworkAdapter = NO;  // loopback only: nothing leaves this Mac
-  o.ignoreWiFiNetworkAdapter = o.ignoreEthernetNetworkAdapter = o.ignoreVPNNetworkAdapter =
-      o.ignoreCellularNetworkAdapter = YES;
+  o.ignoreVPNNetworkAdapter = YES;
+  o.ignoreLoopbackNetworkAdapter = OverTurn();  // otherwise loopback only: nothing leaves this Mac
+  o.ignoreWiFiNetworkAdapter = o.ignoreEthernetNetworkAdapter = o.ignoreCellularNetworkAdapter = !OverTurn();
   [_factory setOptions:o];
 
   RTCConfiguration *c = [RTCConfiguration new];
   c.tcpCandidatePolicy = RTCTcpCandidatePolicyDisabled;
   c.bundlePolicy = RTCBundlePolicyMaxBundle;
+  if (OverTurn()) {
+    c.iceServers = @[ TurnServer() ];
+    c.iceTransportPolicy = RTCIceTransportPolicyRelay;
+  }
   if (gArgs[@"maxpackets"]) c.audioJitterBufferMaxPackets = [gArgs[@"maxpackets"] intValue];
   c.audioJitterBufferFastAccelerate = [Opt(@"fastaccel", @"0") boolValue];
   RTCMediaConstraints *none = [[RTCMediaConstraints alloc] initWithMandatoryConstraints:nil
@@ -322,7 +340,7 @@ static void Wait(dispatch_semaphore_t s, const char *what) {
 }
 
 // What one side tells the other, as production signaling would carry it: the relay's address in place of its own,
-// and the codec settings the other side must send with.
+// and the codec settings the other side must send with. Port 0 leaves the addresses the TURN server gave.
 static NSString *Rewrite(NSString *sdp, int relayPort) {
   NSMutableArray *out = [NSMutableArray new];
   NSString *opus = nil, *red = nil;
@@ -345,8 +363,9 @@ static NSString *Rewrite(NSString *sdp, int relayPort) {
       [out addObject:[f componentsJoinedByString:@" "]];
     } else if ([l hasPrefix:@"a=candidate:"]) {
       NSMutableArray *f = [[l componentsSeparatedByString:@" "] mutableCopy];
-      if (haveCand || ![f[2] isEqual:@"udp"] || ![f[4] isEqual:@"127.0.0.1"]) continue;
-      f[5] = [NSString stringWithFormat:@"%d", relayPort];
+      if (relayPort ? haveCand || ![f[2] isEqual:@"udp"] || ![f[4] isEqual:@"127.0.0.1"] : ![f[7] isEqual:@"relay"])
+        continue;
+      if (relayPort) f[5] = [NSString stringWithFormat:@"%d", relayPort];
       [out addObject:[f componentsJoinedByString:@" "]];
       haveCand = YES;
     } else if ([l hasPrefix:[NSString stringWithFormat:@"a=fmtp:%@ ", opus]]) {
@@ -360,7 +379,7 @@ static NSString *Rewrite(NSString *sdp, int relayPort) {
       [out addObject:l];
     }
   }
-  if (!haveCand) { fprintf(stderr, "bench: no loopback candidate in\n%s\n", sdp.UTF8String); exit(2); }
+  if (!haveCand) { fprintf(stderr, "bench: no candidate to use in\n%s\n", sdp.UTF8String); exit(2); }
   return [out componentsJoinedByString:@"\r\n"];
 }
 
@@ -442,7 +461,8 @@ int main(int argc, char **argv) {
     if (wav.length < 2) { fprintf(stderr, "bench: no signal file\n"); return 2; }
     gWav = (int16_t *)wav.bytes;
     gWavLen = wav.length / 2;
-    RTCSetMinDebugLogLevel(gArgs[@"log"] ? RTCLoggingSeverityInfo : RTCLoggingSeverityNone);
+    // Any level turns the whole log on, even "none". Never with a TURN server: its address is in there.
+    if (gArgs[@"log"] && !OverTurn()) RTCSetMinDebugLogLevel(RTCLoggingSeverityInfo);
     NSArray *t = [Opt(@"trials", @"") componentsSeparatedByString:@"/"];  // name/value/name/value/
     NSMutableDictionary *trials = [NSMutableDictionary new];
     for (NSUInteger i = 0; i + 1 < t.count; i += 2) trials[t[i]] = t[i + 1];
@@ -520,6 +540,7 @@ int main(int argc, char **argv) {
     [[NSFileManager defaultManager] createDirectoryAtPath:outDir withIntermediateDirectories:YES attributes:nil error:nil];
     [[NSJSONSerialization dataWithJSONObject:meta options:NSJSONWritingSortedKeys error:nil]
         writeToFile:[outDir stringByAppendingPathComponent:@"meta.json"] atomically:YES];
+    if (pa && OverTurn()) SavePackets([outDir stringByAppendingPathComponent:@"packets.bin"].fileSystemRepresentation);
     int64_t n = (int64_t)(gSeconds * kRate);
     for (NSArray *p in @[ @[ da, @"a" ], @[ db, @"b" ] ])
       [[NSData dataWithBytesNoCopy:((FakeDevice *)p[0]).rec length:n * 2 freeWhenDone:NO]

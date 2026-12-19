@@ -175,6 +175,22 @@ func player() error {
 	return nil
 }
 
+// turn makes calls over the real line this Mac is on, through the TURN server that the environment names. Next to each runs
+// the same call over an emulated line, to see whether the emulator can be believed.
+func turn() error {
+	for _, name := range []string{"SOTTO_TURN_URLS", "SOTTO_TURN_USERNAME", "SOTTO_TURN_CREDENTIAL"} {
+		if os.Getenv(name) == "" {
+			return fmt.Errorf("%s is not set, see bench/README.md", name)
+		}
+	}
+	real := Profile{Name: "turn", Turn: true, Source: "this Mac's own line"}
+	same := Profile{Name: "turn-emulated", Base: 4.1, Legs: 1, Exp: 0.63,
+		Source: "measured with bare packets over two allocations of one TURN server: half within 4.1 to 5.0 ms, 99 of 100 within 6.8 to 7.2"}
+	// Two at a time in this order: one real call and one emulated, so that real calls do not share the line.
+	_, err := sweep("turn", []job{{ours, real}, {ours, same}, {stock, real}, {stock, same}}, 8, 26, 2)
+	return err
+}
+
 // networks takes the settings that matter over every network.
 func networks() error {
 	_, err := sweep("networks", cross([]Config{stock, tuned, known, ours10, ours, ours2},

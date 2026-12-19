@@ -8,10 +8,12 @@
 #include <mach/mach_time.h>
 #include <netinet/in.h>
 #include <pthread.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <sys/un.h>
 #include <unistd.h>
 
@@ -101,8 +103,52 @@ static int my_setsockopt(int fd, int level, int name, const void *v, socklen_t n
 }
 SWAP(my_setsockopt, setsockopt);
 
+// 3. A list of packets. In a call over a real line no emulator writes down when each one left and arrived, so this does.
+// Only what travels to and from a TURN server counts: sound has 4 bytes in front there (RFC 8656, section 12).
+typedef struct {
+  int64_t ns;      // when the Mac had taken the packet, or when WebRTC had it
+  int64_t waited;  // ns that a packet lay in the Mac before WebRTC picked it up
+  int32_t size, in;
+  uint8_t rtp[16];  // the start of the RTP packet, the header is 12 bytes of it
+} Passed;
+
+static Passed passed[1 << 17];
+static atomic_int passed_count;
+
+static void note(const uint8_t *p, ssize_t n, int in, int64_t waited) {
+  if (n < 4 + (ssize_t)sizeof passed->rtp || p[0] >> 6 != 1) return;
+  int i = atomic_fetch_add(&passed_count, 1);
+  if (i >= (int)(sizeof passed / sizeof *passed)) return;
+  passed[i] = (Passed){.ns = clock_gettime_nsec_np(CLOCK_UPTIME_RAW), .waited = waited, .size = (int32_t)n, .in = in};
+  memcpy(passed[i].rtp, p + 4, sizeof passed->rtp);
+}
+
+static int64_t waited(struct msghdr *m) {
+  struct timeval now, came;
+  gettimeofday(&now, NULL);
+  for (struct cmsghdr *c = CMSG_FIRSTHDR(m); c; c = CMSG_NXTHDR(m, c))
+    if (c->cmsg_level == SOL_SOCKET && c->cmsg_type == SCM_TIMESTAMP) {
+      memcpy(&came, CMSG_DATA(c), sizeof came);
+      return ((now.tv_sec - came.tv_sec) * 1000000ll + now.tv_usec - came.tv_usec) * 1000;
+    }
+  return 0;
+}
+
+void SavePackets(const char *path) {
+  int n = passed_count, most = sizeof passed / sizeof *passed;
+  FILE *f = fopen(path, "wb");
+  if (!f || fwrite(passed, sizeof *passed, n < most ? n : most, f) == 0 || fclose(f)) {
+    fprintf(stderr, "bench: no packets went through a TURN server\n");
+    exit(2);
+  }
+}
+
 static ssize_t my_sendto(int fd, const void *p, size_t n, int flags, const struct sockaddr *to, socklen_t len) {
-  if (!is_swapped(fd) || !to) return sendto(fd, p, n, flags, to, len);
+  if (!is_swapped(fd) || !to) {
+    ssize_t r = sendto(fd, p, n, flags, to, len);
+    if (r > 0) note(p, r, 0, 0);
+    return r;
+  }
   struct sockaddr_un un = path_of(((const struct sockaddr_in *)to)->sin_port);
   ssize_t r = sendto(fd, p, n, flags, (struct sockaddr *)&un, sizeof un);
   return r < 0 && (errno == ENOENT || errno == ECONNREFUSED) ? (ssize_t)n : r;  // UDP does not say that nobody listens
@@ -110,7 +156,11 @@ static ssize_t my_sendto(int fd, const void *p, size_t n, int flags, const struc
 SWAP(my_sendto, sendto);
 
 static ssize_t my_recvmsg(int fd, struct msghdr *m, int flags) {
-  if (!is_swapped(fd) || !m->msg_name) return recvmsg(fd, m, flags);
+  if (!is_swapped(fd) || !m->msg_name) {
+    ssize_t r = recvmsg(fd, m, flags);
+    if (r > 0) note(m->msg_iov[0].iov_base, r, 1, waited(m));
+    return r;
+  }
   struct sockaddr_in *from = m->msg_name;
   struct sockaddr_un un = {0};
   m->msg_name = &un;
