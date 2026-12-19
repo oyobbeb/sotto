@@ -17,6 +17,9 @@ over an emulated network or through a real TURN server. Run it from this folder.
 ./run.sh networks    # 15 min. Each step from WebRTC as it comes to the end, on every network
 ./run.sh full        # all of the above, about 40 min
 ./run.sh turn        # 8 min. Calls over this Mac's own line through a real TURN server, see below
+./run.sh connect     # 3 min. From nothing to the first sound through Cloudflare's TURN service, step by step
+./run.sh restart     # 4 min. New credentials in the middle of a call: how long the sound is gone
+./run.sh endings     # 8 min. What becomes of a call whose credentials run out or are revoked
 ./run.sh line <server near Seoul> <server near Tokyo>   # 25 s. Measures a real line, see line.py
 ```
 
@@ -36,17 +39,31 @@ Both callers are on this Mac, and all sound between them goes through the server
 over an emulated line, whose numbers are in `turn` in `lab/plans.go`. Change them when you measure another server. Real
 calls run one at a time. Each run writes over `results/turn.md` and `results/turn.json`.
 
+## With credentials from Cloudflare
+
+`connect`, `restart` and `endings` ask [Cloudflare's TURN service](https://developers.cloudflare.com/realtime/turn/) for new
+credentials for every call, two each time, as two phones would have. Set the id of a TURN key and its API token:
+
+- `SOTTO_TURN_KEY_ID`
+- `SOTTO_TURN_KEY_TOKEN`
+
+They write `results/connect.json`, `results/restart.json` and `results/endings.json`. These hold the names the bench gives its
+credentials, such as `bench-connect-01a`, and neither user names nor passwords. `DBG=1` prints what each call waited for,
+message by message.
+
 ## Files
 
 | file | what it does |
 |---|---|
 | `main.m` | Two WebRTC peers in one process, each with a fake sound card. No real microphone or speaker is opened |
-| `shim.c` | Sits between WebRTC and macOS, so that other work on the Mac does not count as delay. Writes down when each packet to and from a TURN server passed |
+| `shim.c` | Sits between WebRTC and macOS, so that other work on the Mac does not count as delay. Writes down when each packet to and from a TURN server passed. Can make the line longer, or cut it |
 | `lab/link.go` | Delay, jitter and loss from a seed, hooked into the relay. Same seed, same network |
 | `relay/` | Passes sound between two callers. Neither one sees the other's address |
 | `lab/call.go` | Runs one call and splits its delay into parts |
 | `lab/audio.go` | Finds the delay by matching what was heard with what was said. Also STOI, written from the 2011 paper |
 | `lab/sweep.go`, `lab/plans.go` | Networks, settings, tables |
+| `lab/connect.go`, `lab/restart.go`, `lab/endings.go` | The three commands with credentials from Cloudflare |
+| `lab/cloudflare.go` | Gets a credential and revokes it |
 | `lab/sim.go` | The same as a call, but offline: real Opus and the real player on a clock that does not wait. Agrees with calls within 1 ms |
 | `lab/score.go` | Listening quality from ViSQOL, optional |
 | `lab/player_test.go` | Breaks the line in ways the player has to survive: stalls, longer and shorter ways, a speaker that stops, two clocks |

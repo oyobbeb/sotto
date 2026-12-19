@@ -104,23 +104,109 @@ static int my_setsockopt(int fd, int level, int name, const void *v, socklen_t n
 SWAP(my_setsockopt, setsockopt);
 
 // 3. A list of packets. In a call over a real line no emulator writes down when each one left and arrived, so this does.
-// Only what travels to and from a TURN server counts: sound has 4 bytes in front there (RFC 8656, section 12).
+// Only what travels to and from a TURN server counts (RFC 8656). Sound has 4 bytes in front there, or a whole message as long
+// as the short way is not agreed on yet. User names are not written down.
 typedef struct {
-  int64_t ns;      // when the Mac had taken the packet, or when WebRTC had it
-  int64_t waited;  // ns that a packet lay in the Mac before WebRTC picked it up
+  int64_t ns;        // when the Mac had taken the packet, or when WebRTC had it
+  int64_t waited;    // ns that a packet lay in the Mac before WebRTC picked it up
   int32_t size, in;
-  uint8_t rtp[16];  // the start of the RTP packet, the header is 12 bytes of it
+  uint64_t thread;   // each caller has a network thread of its own
+  uint16_t type;     // which TURN message, 0 for the short way
+  uint16_t refused;  // error code of the server
+  uint32_t lifetime; // s, as the server grants it
+  uint8_t start[16]; // of what is inside: an RTP header, for example. In a request and its answer, the id they share
 } Passed;
 
-static Passed passed[1 << 17];
+static Passed passed[1 << 19];
 static atomic_int passed_count;
 
 static void note(const uint8_t *p, ssize_t n, int in, int64_t waited) {
-  if (n < 4 + (ssize_t)sizeof passed->rtp || p[0] >> 6 != 1) return;
+  Passed x = {.waited = waited, .size = (int32_t)n, .in = in};
+  const uint8_t *inside = p + 4;
+  ssize_t len = n - 4;
+  if (n >= 20 && p[0] >> 6 == 0 && !memcmp(p + 4, "\x21\x12\xa4\x42", 4)) {
+    x.type = p[0] << 8 | p[1];
+    inside = p + 8;
+    len = 12;
+    for (ssize_t i = 20, l; i + 4 <= n; i += 4 + ((l + 3) & ~3)) {
+      const uint8_t *v = p + i + 4;
+      int name = p[i] << 8 | p[i + 1];
+      l = p[i + 2] << 8 | p[i + 3];
+      if (i + 4 + l > n) break;
+      if (name == 0x13) inside = v, len = l;
+      if (name == 0x09 && l >= 4) x.refused = v[2] * 100 + v[3];
+      if (name == 0x0d && l == 4) x.lifetime = v[0] << 24 | v[1] << 16 | v[2] << 8 | v[3];
+    }
+  } else if (n < 4 || p[0] >> 6 != 1) {
+    return;
+  }
   int i = atomic_fetch_add(&passed_count, 1);
   if (i >= (int)(sizeof passed / sizeof *passed)) return;
-  passed[i] = (Passed){.ns = clock_gettime_nsec_np(CLOCK_UPTIME_RAW), .waited = waited, .size = (int32_t)n, .in = in};
-  memcpy(passed[i].rtp, p + 4, sizeof passed->rtp);
+  memcpy(x.start, inside, len < (ssize_t)sizeof x.start ? len : sizeof x.start);
+  pthread_threadid_np(NULL, &x.thread);
+  x.ns = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+  passed[i] = x;
+}
+
+// From here on nothing gets through the sockets that are open now, as when a phone leaves its Wi-Fi.
+static atomic_bool cut[1024];
+
+void CutLine(void) {
+  for (int fd = 0; fd < 1024; fd++) {
+    int type = 0;
+    socklen_t len = sizeof type;
+    cut[fd] = !getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &len) && type == SOCK_DGRAM;
+  }
+}
+
+static int is_cut(int fd) { return fd >= 0 && fd < 1024 && cut[fd]; }
+
+// A longer line: each packet leaves this much later than WebRTC sent it. The way to the server and back takes that much
+// longer then, and so does the way from caller to caller, as from a phone whose line is slower than this Mac's.
+static int64_t longer_ns;
+static pthread_mutex_t line_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t line_filled = PTHREAD_COND_INITIALIZER;
+static int line_in, line_out;
+static struct {
+  uint64_t due;
+  int fd;
+  size_t n;
+  struct sockaddr_storage to;
+  socklen_t len;
+  uint8_t p[1500];
+} line[4096];
+
+static void *walk_line(void *unused) {
+  mach_timebase_info_data_t tb;
+  mach_timebase_info(&tb);
+  for (;; line_out++) {
+    pthread_mutex_lock(&line_lock);
+    while (line_in == line_out) pthread_cond_wait(&line_filled, &line_lock);
+    pthread_mutex_unlock(&line_lock);
+    typeof(*line) *k = &line[line_out % 4096];
+    mach_wait_until(k->due * tb.denom / tb.numer);
+    sendto(k->fd, k->p, k->n, 0, (struct sockaddr *)&k->to, k->len);
+  }
+}
+
+void LongerLine(double ms) {
+  pthread_t t;
+  longer_ns = ms * 1e6;
+  if (longer_ns) pthread_create(&t, NULL, walk_line, NULL);
+}
+
+static ssize_t send_late(int fd, const void *p, size_t n, const struct sockaddr *to, socklen_t len) {
+  pthread_mutex_lock(&line_lock);
+  typeof(*line) *k = &line[line_in++ % 4096];
+  k->due = clock_gettime_nsec_np(CLOCK_UPTIME_RAW) + longer_ns;
+  k->fd = fd;
+  k->n = n;
+  memcpy(k->p, p, n);
+  memcpy(&k->to, to, len);
+  k->len = len;
+  pthread_cond_signal(&line_filled);
+  pthread_mutex_unlock(&line_lock);
+  return n;
 }
 
 static int64_t waited(struct msghdr *m) {
@@ -144,9 +230,10 @@ void SavePackets(const char *path) {
 }
 
 static ssize_t my_sendto(int fd, const void *p, size_t n, int flags, const struct sockaddr *to, socklen_t len) {
+  if (is_cut(fd)) return n;
   if (!is_swapped(fd) || !to) {
-    ssize_t r = sendto(fd, p, n, flags, to, len);
-    if (r > 0) note(p, r, 0, 0);
+    ssize_t r = longer_ns && to && n <= sizeof line->p ? send_late(fd, p, n, to, len) : sendto(fd, p, n, flags, to, len);
+    if (r > 0 && to) note(p, r, 0, 0);
     return r;
   }
   struct sockaddr_un un = path_of(((const struct sockaddr_in *)to)->sin_port);
@@ -158,7 +245,11 @@ SWAP(my_sendto, sendto);
 static ssize_t my_recvmsg(int fd, struct msghdr *m, int flags) {
   if (!is_swapped(fd) || !m->msg_name) {
     ssize_t r = recvmsg(fd, m, flags);
-    if (r > 0) note(m->msg_iov[0].iov_base, r, 1, waited(m));
+    if (is_cut(fd) && r > 0) {
+      errno = EWOULDBLOCK;
+      return -1;
+    }
+    if (r > 0 && m->msg_name) note(m->msg_iov[0].iov_base, r, 1, waited(m));
     return r;
   }
   struct sockaddr_in *from = m->msg_name;
@@ -181,6 +272,7 @@ static int my_close(int fd) {
     close(swapped[fd].udp);
     swapped[fd].udp = 0;
   }
+  if (is_cut(fd)) cut[fd] = false;
   return close(fd);
 }
 SWAP(my_close, close);

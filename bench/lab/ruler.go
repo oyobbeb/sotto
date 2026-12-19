@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"math"
+	"os"
+	"path/filepath"
 	"slices"
 	"sync"
 )
@@ -62,6 +64,38 @@ func ruler() error {
 	fmt.Printf("worst error of any window: %.3f ms\n", worst)
 	if worst > 0.1 {
 		return fmt.Errorf("the ruler is off by more than 0.1 ms")
+	}
+	return firstSoundRuler()
+}
+
+// firstSoundRuler checks the clock that stops a connect: a tone behind a known number of silent samples.
+func firstSoundRuler() error {
+	wav, err := tone()
+	if err != nil {
+		return err
+	}
+	for _, n := range []int{480, 1111, 9600} {
+		c := Call{Config: Config{Name: "first", Args: map[string]string{"wav": wav}}, Seed: uint64(n), Direct: n, PhaseMs: 2.5, Seconds: 2}
+		if err := c.record(); err != nil {
+			return err
+		}
+		m, err := readMeta(c.dir())
+		if err != nil {
+			return err
+		}
+		for i, ear := range []sideMeta{m.A, m.B} {
+			heard, err := readS16(filepath.Join(c.dir(), "heard_by_"+"ab"[i:i+1]+".s16"))
+			if err != nil {
+				return err
+			}
+			want := float64(n+1) / 48 // the tone itself starts at 0
+			got := float64(firstSound(heard, m.T0, ear, 0)-m.T0-ear.PlayPhaseNs) / 1e6
+			fmt.Printf("first sound behind %4d silent samples: want %8.3f  got %8.3f\n", n, want, got)
+			if math.Abs(got-want) > 0.1 {
+				return fmt.Errorf("the first sound is off by more than 0.1 ms")
+			}
+		}
+		os.RemoveAll(c.dir())
 	}
 	return nil
 }

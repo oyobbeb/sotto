@@ -59,6 +59,15 @@ static NSDictionary<NSString *, NSString *> *gArgs;
 static NSString *Opt(NSString *k, NSString *def) { return gArgs[k] ?: def; }
 static BOOL OverTurn(void) { return !gArgs[@"port_a"]; }
 extern void SavePackets(const char *path);  // bench/shim.c
+extern void CutLine(void);
+extern void LongerLine(double ms);
+
+// What happened when, on the clock of the packets.
+static NSMutableArray *gEvents;
+static void Event(NSString *side, NSString *what) {
+  uint64_t now = NowNs();
+  @synchronized(gEvents) { [gEvents addObject:@{@"ns" : @(now), @"side" : side, @"what" : what}]; }
+}
 
 static int16_t *gWav;
 static int64_t gWavLen;
@@ -266,21 +275,34 @@ static const int64_t cap = 1 << 20;
 
 #pragma mark - peer
 
+static NSString *Reroute(NSString *candidate, int relayPort);
+
 @interface Peer : NSObject <RTCPeerConnectionDelegate>
+@property(strong) NSString *side;  // a makes the offer
 @property(strong) RTCPeerConnectionFactory *factory;
 @property(strong) RTCPeerConnection *pc;
+@property(strong) RTCAudioTrack *voice;
 @property(strong) FakeDevice *dev;
-@property(strong) dispatch_semaphore_t gathered, connected;
+@property(strong) dispatch_semaphore_t connected;
+@property(weak) Peer *other;
+@property int port;  // where the relay takes what the other side sends to this one. 0 with a TURN server
+@property(strong) NSMutableArray<RTCIceCandidate *> *early;  // candidates that came before the description. nil after it
 @end
-static RTCIceServer *TurnServer(void) {
+
+// The credential for one side. `round` counts up when the call gets new ones. Without a pair of its own it is the common one.
+static NSArray<RTCIceServer *> *TurnServers(NSString *side, int round) {
   NSDictionary<NSString *, NSString *> *env = NSProcessInfo.processInfo.environment;
-  NSMutableArray *udp = [NSMutableArray new];
-  for (NSString *u in [env[@"SOTTO_TURN_URLS"] componentsSeparatedByString:@","])
-    if ([u hasPrefix:@"turn:"] && ![u containsString:@"transport=tcp"]) [udp addObject:u];
-  if (!udp.count) { fprintf(stderr, "bench: no turn: address for UDP in SOTTO_TURN_URLS\n"); exit(2); }
-  return [[RTCIceServer alloc] initWithURLStrings:udp
-                                         username:env[@"SOTTO_TURN_USERNAME"]
-                                       credential:env[@"SOTTO_TURN_CREDENTIAL"]];
+  NSString *own = [NSString stringWithFormat:@"_%@%d", side.uppercaseString, round];
+  NSString * (^get)(NSString *) = ^(NSString *k) { return env[[k stringByAppendingString:own]] ?: env[k]; };
+  NSMutableArray *urls = [NSMutableArray new];
+  for (NSString *u in [get(@"SOTTO_TURN_URLS") componentsSeparatedByString:@","])
+    if ([u hasPrefix:@"turn"] &&
+        ([Opt(@"urls", @"udp") isEqual:@"all"] || ([u hasPrefix:@"turn:"] && ![u containsString:@"transport=tcp"])))
+      [urls addObject:u];
+  if (!urls.count) { fprintf(stderr, "bench: no turn: address for UDP in SOTTO_TURN_URLS\n"); exit(2); }
+  return @[ [[RTCIceServer alloc] initWithURLStrings:urls
+                                            username:get(@"SOTTO_TURN_USERNAME")
+                                          credential:get(@"SOTTO_TURN_CREDENTIAL")] ];
 }
 
 @implementation Peer
@@ -288,22 +310,54 @@ static RTCIceServer *TurnServer(void) {
 - (void)peerConnection:(RTCPeerConnection *)pc didAddStream:(RTCMediaStream *)s {}
 - (void)peerConnection:(RTCPeerConnection *)pc didRemoveStream:(RTCMediaStream *)s {}
 - (void)peerConnectionShouldNegotiate:(RTCPeerConnection *)pc {}
-- (void)peerConnection:(RTCPeerConnection *)pc didChangeIceConnectionState:(RTCIceConnectionState)s {}
-- (void)peerConnection:(RTCPeerConnection *)pc didChangeIceGatheringState:(RTCIceGatheringState)s {
-  if (s == RTCIceGatheringStateComplete) dispatch_semaphore_signal(_gathered);
+- (void)peerConnection:(RTCPeerConnection *)pc didChangeIceConnectionState:(RTCIceConnectionState)s {
+  Event(_side, [@"ice " stringByAppendingString:@[ @"new", @"checking", @"connected", @"completed", @"failed",
+                                                   @"disconnected", @"closed", @"count" ][s]]);
 }
+- (void)peerConnection:(RTCPeerConnection *)pc didChangeIceGatheringState:(RTCIceGatheringState)s {}
 - (void)peerConnection:(RTCPeerConnection *)pc didChangeConnectionState:(RTCPeerConnectionState)s {
+  Event(_side, @[ @"new", @"connecting", @"connected", @"disconnected", @"failed", @"closed" ][s]);
   if (s == RTCPeerConnectionStateConnected) dispatch_semaphore_signal(_connected);
-  if (s == RTCPeerConnectionStateFailed) { fprintf(stderr, "bench: peer connection failed\n"); exit(3); }
+  if (s == RTCPeerConnectionStateFailed && ![Opt(@"may_fail", @"0") boolValue]) {
+    fprintf(stderr, "bench: peer connection failed\n");
+    exit(3);
+  }
 }
-- (void)peerConnection:(RTCPeerConnection *)pc didGenerateIceCandidate:(RTCIceCandidate *)c {}
+- (void)peerConnection:(RTCPeerConnection *)pc didGenerateIceCandidate:(RTCIceCandidate *)c {
+  Event(_side, @"candidate");
+  Peer *other = _other;  // not from this thread: both sides would wait for each other
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0), ^{ [other take:c]; });
+}
 - (void)peerConnection:(RTCPeerConnection *)pc didRemoveIceCandidates:(NSArray<RTCIceCandidate *> *)c {}
 - (void)peerConnection:(RTCPeerConnection *)pc didOpenDataChannel:(RTCDataChannel *)c {}
 
-- (instancetype)initWithDevice:(FakeDevice *)dev apm:(NSString *)apm {
+- (void)take:(RTCIceCandidate *)c {
+  @synchronized(self) {
+    if (_early) return [_early addObject:c];
+  }
+  NSString *sdp = Reroute(c.sdp, _other.port);
+  if (!sdp) return;
+  [_pc addIceCandidate:[[RTCIceCandidate alloc] initWithSdp:sdp sdpMLineIndex:c.sdpMLineIndex sdpMid:c.sdpMid]
+      completionHandler:^(NSError *e) {
+        if (e) { fprintf(stderr, "bench: candidate: %s\n", e.description.UTF8String); exit(2); }
+      }];
+}
+
+- (void)takeEarly {
+  NSArray *early;
+  @synchronized(self) {
+    early = _early;
+    _early = nil;
+  }
+  for (RTCIceCandidate *c in early) [self take:c];
+}
+
+- (instancetype)initWithSide:(NSString *)side device:(FakeDevice *)dev port:(int)port apm:(NSString *)apm {
   self = [super init];
+  _side = side;
   _dev = dev;
-  _gathered = dispatch_semaphore_create(0);
+  _port = port;
+  _early = [NSMutableArray new];
   _connected = dispatch_semaphore_create(0);
   _factory = [[RTCPeerConnectionFactory alloc] initWithEncoderFactory:nil decoderFactory:nil audioDevice:dev];
   RTCPeerConnectionFactoryOptions *o = [RTCPeerConnectionFactoryOptions new];
@@ -316,9 +370,11 @@ static RTCIceServer *TurnServer(void) {
   c.tcpCandidatePolicy = RTCTcpCandidatePolicyDisabled;
   c.bundlePolicy = RTCBundlePolicyMaxBundle;
   if (OverTurn()) {
-    c.iceServers = @[ TurnServer() ];
+    c.iceServers = TurnServers(side, 1);
     c.iceTransportPolicy = RTCIceTransportPolicyRelay;
   }
+  c.shouldPresumeWritableWhenFullyRelayed = [Opt(@"presume", @"0") boolValue];
+  if (gArgs[@"check_ms"]) c.iceCheckIntervalStrongConnectivity = @([gArgs[@"check_ms"] intValue]);
   if (gArgs[@"maxpackets"]) c.audioJitterBufferMaxPackets = [gArgs[@"maxpackets"] intValue];
   c.audioJitterBufferFastAccelerate = [Opt(@"fastaccel", @"0") boolValue];
   RTCMediaConstraints *none = [[RTCMediaConstraints alloc] initWithMandatoryConstraints:nil
@@ -330,21 +386,34 @@ static RTCIceServer *TurnServer(void) {
         @"googEchoCancellation" : has(@"aec"), @"googAutoGainControl" : has(@"agc"),
         @"googNoiseSuppression" : has(@"ns"), @"googHighpassFilter" : has(@"hpf")
       } optionalConstraints:nil]];
-  [_pc addTrack:[_factory audioTrackWithSource:src trackId:@"voice"] streamIds:@[ @"s" ]];
+  _voice = [_factory audioTrackWithSource:src trackId:@"voice"];
+  [_pc addTrack:_voice streamIds:@[ @"s" ]];
   return self;
 }
 @end
 
 static void Wait(dispatch_semaphore_t s, const char *what) {
   if (dispatch_semaphore_wait(s, dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC))) {
-    fprintf(stderr, "bench: timed out: %s\n", what);
+    fprintf(stderr, "bench: timed out: %s, after", what);
+    @synchronized(gEvents) {
+      for (NSDictionary *e in gEvents) fprintf(stderr, " %s %s,", [e[@"side"] UTF8String], [e[@"what"] UTF8String]);
+    }
+    fprintf(stderr, "\n");
     exit(2);
   }
 }
 
-// What one side tells the other, as production signaling would carry it: the relay's address in place of its own,
-// and the codec settings the other side must send with. Port 0 leaves the addresses the TURN server gave.
-static NSString *Rewrite(NSString *sdp, int relayPort) {
+// What one side tells the other, as production signaling would carry it: the relay's address in place of its own. Port 0
+// leaves the addresses the TURN server gave. nil if the other side has no use for it.
+static NSString *Reroute(NSString *candidate, int relayPort) {
+  NSMutableArray *f = [[candidate componentsSeparatedByString:@" "] mutableCopy];
+  if (relayPort ? ![f[2] isEqual:@"udp"] || ![f[4] isEqual:@"127.0.0.1"] : ![f[7] isEqual:@"relay"]) return nil;
+  if (relayPort) f[5] = [NSString stringWithFormat:@"%d", relayPort];
+  return [f componentsJoinedByString:@" "];
+}
+
+// And the codec settings the other side must send with.
+static NSString *Rewrite(NSString *sdp) {
   NSMutableArray *out = [NSMutableArray new];
   NSString *opus = nil, *red = nil;
   NSArray *lines = [sdp componentsSeparatedByString:@"\r\n"];
@@ -355,7 +424,7 @@ static NSString *Rewrite(NSString *sdp, int relayPort) {
       if ([l containsString:@" red/48000"]) red = pt;
     }
   }
-  BOOL useRed = [Opt(@"red", @"0") boolValue], haveCand = NO;
+  BOOL useRed = [Opt(@"red", @"0") boolValue];
   for (NSString *l in lines) {
     if ([l hasPrefix:@"m=audio"]) {
       NSMutableArray *f = [[l componentsSeparatedByString:@" "] mutableCopy];
@@ -364,13 +433,6 @@ static NSString *Rewrite(NSString *sdp, int relayPort) {
       [f insertObject:opus atIndex:3];
       [f insertObject:red atIndex:useRed ? 3 : 4];  // the sender uses the first one listed
       [out addObject:[f componentsJoinedByString:@" "]];
-    } else if ([l hasPrefix:@"a=candidate:"]) {
-      NSMutableArray *f = [[l componentsSeparatedByString:@" "] mutableCopy];
-      if (relayPort ? haveCand || ![f[2] isEqual:@"udp"] || ![f[4] isEqual:@"127.0.0.1"] : ![f[7] isEqual:@"relay"])
-        continue;
-      if (relayPort) f[5] = [NSString stringWithFormat:@"%d", relayPort];
-      [out addObject:[f componentsJoinedByString:@" "]];
-      haveCand = YES;
     } else if ([l hasPrefix:[NSString stringWithFormat:@"a=fmtp:%@ ", opus]]) {
       [out addObject:[NSString stringWithFormat:@"a=fmtp:%@ %@", opus, Opt(@"fmtp", @"minptime=10;useinbandfec=1")]];
       [out addObject:[@"a=ptime:" stringByAppendingString:Opt(@"ptime", @"20")]];
@@ -382,7 +444,6 @@ static NSString *Rewrite(NSString *sdp, int relayPort) {
       [out addObject:l];
     }
   }
-  if (!haveCand) { fprintf(stderr, "bench: no candidate to use in\n%s\n", sdp.UTF8String); exit(2); }
   return [out componentsJoinedByString:@"\r\n"];
 }
 
@@ -409,6 +470,43 @@ static NSString *Create(RTCPeerConnection *pc, BOOL offer) {
   offer ? [pc offerForConstraints:c completionHandler:done] : [pc answerForConstraints:c completionHandler:done];
   Wait(s, "create description");
   return sdp;
+}
+
+// One round of offer and answer. Addresses follow on their own as each side gets them, as between two phones.
+static void Negotiate(Peer *a, Peer *b) {
+  NSString *offer = Create(a.pc, YES);
+  SetDesc(a.pc, YES, RTCSdpTypeOffer, offer);
+  Event(@"a", @"offer");
+  SetDesc(b.pc, NO, RTCSdpTypeOffer, Rewrite(offer));
+  [b takeEarly];
+  NSString *answer = Create(b.pc, NO);
+  SetDesc(b.pc, YES, RTCSdpTypeAnswer, answer);
+  Event(@"b", @"answer");
+  SetDesc(a.pc, NO, RTCSdpTypeAnswer, Rewrite(answer));
+  [a takeEarly];
+}
+
+// New credentials for a call that goes on.
+static void Restart(Peer *a, Peer *b) {
+  for (Peer *p in @[ a, b ]) {
+    p.early = [NSMutableArray new];
+    RTCConfiguration *c = p.pc.configuration;
+    c.iceServers = TurnServers(p.side, 2);
+    if (![p.pc setConfiguration:c]) { fprintf(stderr, "bench: new credentials refused\n"); exit(2); }
+  }
+  [a.pc restartIce];
+  Negotiate(a, b);
+}
+
+// Runs at a moment of the call that an option names, in s.
+static void At(NSString *option, dispatch_block_t what) {
+  double s = [Opt(option, @"0") doubleValue];
+  if (s <= 0) return;
+  [NSThread detachNewThreadWithBlock:^{
+    MakeRealtime(10000000);
+    WaitUntilNs(gT0 + (uint64_t)(s * 1e9));
+    what();
+  }];
 }
 
 static NSDictionary *Stats(RTCPeerConnection *pc) {
@@ -455,6 +553,7 @@ int main(int argc, char **argv) {
       a[[s substringToIndex:r.location]] = [s substringFromIndex:r.location + 1];
     }
     gArgs = a;
+    gEvents = [NSMutableArray new];
     NSString *outDir = Opt(@"out", @"out/one");
     gSeconds = [Opt(@"seconds", @"20") doubleValue];
     int io = [Opt(@"io", @"480") intValue];
@@ -501,24 +600,32 @@ int main(int argc, char **argv) {
       [db initializeWithDelegate:ba];
       [da startRecording]; [da startPlayout]; [db startRecording]; [db startPlayout];
     } else {
-      int toB = [Opt(@"port_a", @"0") intValue];  // A sends here to reach B
-      int toA = [Opt(@"port_b", @"0") intValue];
       NSString *apm = Opt(@"apm", @"");  // WebRTC's software processing, any of aec,ns,agc,hpf
-      pa = [[Peer alloc] initWithDevice:da apm:apm];
-      pb = [[Peer alloc] initWithDevice:db apm:apm];
-      SetDesc(pa.pc, YES, RTCSdpTypeOffer, Create(pa.pc, YES));
-      Wait(pa.gathered, "gather A");
-      SetDesc(pb.pc, NO, RTCSdpTypeOffer, Rewrite(pa.pc.localDescription.sdp, toA));
-      SetDesc(pb.pc, YES, RTCSdpTypeAnswer, Create(pb.pc, NO));
-      Wait(pb.gathered, "gather B");
-      SetDesc(pa.pc, NO, RTCSdpTypeAnswer, Rewrite(pb.pc.localDescription.sdp, toB));
-      Wait(pa.connected, "connect A");
-      Wait(pb.connected, "connect B");
-      connectedAt = (NowNs() - gT0) / 1e9;
       if ([Opt(@"boost", @"1") boolValue])
         [NSThread detachNewThreadWithBlock:^{  // dispatch queues keep taking fresh threads, so keep at it
           for (; !gStop; usleep(50000)) BoostAllThreads();
         }];
+      LongerLine([Opt(@"longer", @"0") doubleValue]);
+      Event(@"", @"begin");
+      // A sends to port_a to reach B.
+      pa = [[Peer alloc] initWithSide:@"a" device:da port:[Opt(@"port_b", @"0") intValue] apm:apm];
+      pb = [[Peer alloc] initWithSide:@"b" device:db port:[Opt(@"port_a", @"0") intValue] apm:apm];
+      pa.other = pb;
+      pb.other = pa;
+      Negotiate(pa, pb);
+      Wait(pa.connected, "connect A");
+      Wait(pb.connected, "connect B");
+      connectedAt = (NowNs() - gT0) / 1e9;
+      At(@"mute_at", ^{ pa.voice.isEnabled = pb.voice.isEnabled = NO; });
+      At(@"speak_at", ^{
+        Event(@"", @"speak");
+        pa.voice.isEnabled = pb.voice.isEnabled = YES;
+      });
+      At(@"restart_at", ^{
+        Event(@"", @"restart");
+        if ([Opt(@"cut", @"0") boolValue]) CutLine();
+        Restart(pa, pb);
+      });
     }
     // Every 97 ms, so that the looks spread evenly over the 10 ms tick of the speaker.
     for (int n = 1; n * 0.097 < gSeconds; n++) {
@@ -531,9 +638,11 @@ int main(int argc, char **argv) {
     gStop = true;
     usleep(50000);
 
+    NSArray *events;
+    @synchronized(gEvents) { events = [gEvents copy]; }
     NSDictionary *meta = @{
       @"t0" : @(gT0), @"io" : @(io), @"connectedAt" : @(connectedAt), @"seconds" : @(gSeconds), @"stats" : stats,
-      @"buffers" : buffers,
+      @"buffers" : buffers, @"events" : events,
       @"a" : @{@"srcOffset" : @(da.srcOffset), @"capPhaseNs" : @(da.capPhaseNs), @"playPhaseNs" : @(da.playPhaseNs),
                @"cap" : TickInfo(da.cap), @"play" : TickInfo(da.play)},
       @"b" : @{@"srcOffset" : @(db.srcOffset), @"capPhaseNs" : @(db.capPhaseNs), @"playPhaseNs" : @(db.playPhaseNs),

@@ -30,8 +30,9 @@ type Call struct {
 	Seed    uint64
 	PhaseMs float64 // how far B's speaker clock sits from A's microphone clock
 	Seconds int
-	Direct  int  // >0: no WebRTC, a plain sample queue with this many samples in it
-	Pcm     bool // no WebRTC, raw samples in UDP packets through the relay
+	Direct  int      // >0: no WebRTC, a plain sample queue with this many samples in it
+	Pcm     bool     // no WebRTC, raw samples in UDP packets through the relay
+	env     []string // secrets go this way, where no list of processes shows them
 }
 
 // Calls still running need cores of their own, so few are analysed at once.
@@ -60,6 +61,10 @@ type meta struct {
 		A, B statSet
 	}
 	Buffers []struct{ T, A, B float64 }
+	Events  []struct {
+		Ns         int64
+		Side, What string
+	}
 }
 
 // Direction is what one listener got.
@@ -97,7 +102,9 @@ func (c Call) dir() string {
 // are worked out in this one, which is not: hours of correlation at audio priority would stall the Mac and other calls.
 func (c Call) record() error {
 	spec, _ := json.Marshal(c)
-	out, err := exec.Command("bin/lab", "record", string(spec)).CombinedOutput()
+	cmd := exec.Command("bin/lab", "record", string(spec))
+	cmd.Env = append(os.Environ(), c.env...)
+	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("%s: %w\n%s", c.dir(), err, tail(string(out), 5))
 	}
@@ -181,20 +188,31 @@ func record() error {
 	return os.WriteFile(filepath.Join(dir, "relay.json"), b, 0o644)
 }
 
-func readPassed(dir string) (logs [2][]*Packet, err error) {
-	var m meta
+func readMeta(dir string) (m meta, err error) {
 	b, err := os.ReadFile(filepath.Join(dir, "meta.json"))
 	if err == nil {
 		err = json.Unmarshal(b, &m)
 	}
+	return m, err
+}
+
+// readTurn loads what one call over a real line left in dir.
+func readTurn(dir string) (m meta, list []passed, err error) {
+	if m, err = readMeta(dir); err != nil {
+		return m, nil, err
+	}
+	b, err := os.ReadFile(filepath.Join(dir, "packets.bin"))
 	if err != nil {
-		return logs, err
+		return m, nil, err
 	}
-	if b, err = os.ReadFile(filepath.Join(dir, "packets.bin")); err != nil {
-		return logs, err
-	}
-	list := make([]passed, len(b)/binary.Size(passed{}))
-	if _, err = binary.Decode(b, binary.LittleEndian, list); err != nil {
+	list = make([]passed, len(b)/binary.Size(passed{}))
+	_, err = binary.Decode(b, binary.LittleEndian, list)
+	return m, list, err
+}
+
+func readPassed(dir string) (logs [2][]*Packet, err error) {
+	m, list, err := readTurn(dir)
+	if err != nil {
 		return logs, err
 	}
 	logs = overTurn(list, uint32(num(m.Stats[len(m.Stats)-1].A["outbound-rtp"]["ssrc"])))

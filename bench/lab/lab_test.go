@@ -21,10 +21,10 @@ func TestSameSeedSameNetwork(t *testing.T) {
 func TestPacketsOverTurn(t *testing.T) {
 	const a, b = 7, 9
 	p := func(in int32, ssrc, seq byte, ns, waited int64) passed {
-		return passed{Ns: ns, Waited: waited, Size: 50, In: in, RTP: [16]byte{0x80, 111, 2: 0, 3: seq, 7: 240, 11: ssrc}}
+		return passed{Ns: ns, Waited: waited, Size: 50, In: in, Start: [16]byte{0x80, 111, 2: 0, 3: seq, 7: 240, 11: ssrc}}
 	}
 	control := p(0, a, 4, 1, 0)
-	control.RTP[1] = 200
+	control.Start[1] = 200
 	logs := overTurn([]passed{
 		p(1, a, 1, 105, 5), // WebRTC had it before the sender's side got to write it down
 		p(0, a, 1, 100, 0), p(0, a, 2, 110, 0), p(0, a, 3, 120, 0), p(0, b, 1, 125, 0), control,
@@ -42,6 +42,66 @@ func TestPacketsOverTurn(t *testing.T) {
 	want := [2][][4]int64{{{1, 100, 100, 105}, {2, 110, 0, 0}, {3, 120, 130, 130}}, {{1, 125, 140, 140}}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+func TestConnectSteps(t *testing.T) {
+	const ms, ofA, ofB = 1_000_000, 7, 9
+	m := meta{T0: 100 * ms, B: sideMeta{PlayPhaseNs: 2 * ms}}
+	m.Stats = append(m.Stats, struct {
+		T    float64
+		A, B statSet
+	}{A: statSet{"outbound-rtp": {"ssrc": float64(ofA)}}})
+	event := func(at int64, side, what string) {
+		m.Events = append(m.Events, struct {
+			Ns         int64
+			Side, What string
+		}{at * ms, side, what})
+	}
+	event(100, "", "begin")
+	event(102, "a", "offer")
+	event(103, "b", "answer")
+	event(150, "a", "connected")
+	event(151, "b", "connected")
+	event(300, "", "speak")
+	packet := func(at int64, in int32, thread uint64, kind uint16, start ...byte) passed {
+		p := passed{Ns: at * ms, In: in, Thread: thread, Type: kind}
+		copy(p.Start[:], start)
+		return p
+	}
+	sound := func(ssrc byte) []byte { return []byte{0x80, 111, 0, 1, 0, 0, 0, 0, 0, 0, 0, ssrc} }
+	list := []passed{
+		packet(110, 0, 2, allocate, 1), packet(111, 0, 1, allocate, 2), // side b asks first, and is still side b
+		packet(116, 1, 2, allocate|refused, 1), packet(116, 1, 1, allocate|refused, 2),
+		packet(120, 1, 2, allocate|answered, 3), packet(122, 1, 1, allocate|answered, 4),
+		packet(130, 1, 1, dataIndication, 1, 1), packet(133, 1, 2, dataIndication, 1, 1),
+		packet(155, 0, 1, sendIndication, sound(ofA)...), packet(156, 0, 2, 0, sound(ofB)...),
+		packet(160, 1, 2, 0, sound(ofA)...), packet(161, 1, 1, 0, sound(ofB)...),
+		packet(180, 1, 2, 0, sound(ofA)...), packet(200, 0, 2, 0, sound(ofB)...),
+	}
+	var heard [2][]float32
+	for i, loud := range [2][2]int{{64, 222}, {63, 221}} { // ms after T0 and the side's phase
+		heard[i] = make([]float32, rate)
+		for k := loud[0] * rate / 1000; k < 100*rate/1000; k++ {
+			heard[i][k] = 0.3
+		}
+		for k := loud[1] * rate / 1000; k < rate; k++ {
+			heard[i][k] = 0.3
+		}
+	}
+	c, err := reach(m, list, heard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := [len(steps)][2]float64{{2, 3}, {11, 10}, {22, 20}, {30, 33}, {50, 51}, {61, 60}, {64, 65}}
+	if c.Reached != want {
+		t.Errorf("got %v, want %v", c.Reached, want)
+	}
+	if want := [2]float64{22, 23}; c.Left != want || c.Trip != 5.5 {
+		t.Errorf("left %v, want %v. Trip %v, want 5.5", c.Left, want, c.Trip)
+	}
+	if want := [2]float64{39, 20}; c.Silent != want {
+		t.Errorf("silent %v, want %v", c.Silent, want)
 	}
 }
 
