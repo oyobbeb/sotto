@@ -1,7 +1,7 @@
 # WebRTC, changed for low delay
 
 Nothing of WebRTC itself is in this repo. Here are five small patches, a jitter buffer of our own, and one script that
-puts them into a checkout and builds the macOS library for the [bench](../bench).
+puts them into a checkout and builds the library, for the [bench](../bench) on macOS and for iPhones.
 
 ```sh
 # Once. About 12 GB and half an hour. Needs Xcode, and depot_tools in the PATH.
@@ -28,6 +28,62 @@ It builds four libraries into `vendor/`, each with one thing more than the one b
 
 WebRTC is branch 7871, which is M150. Every patch can be left out on its own, except that 5 needs 4.
 
+## On iOS
+
+```sh
+webrtc/build.sh <path>/webrtc-checkout/src ios
+```
+
+This puts `WebRTC.xcframework` into `vendor/ios`: the `sotto` build for iPhones and for the simulator on Apple silicon,
+from iOS 14 on. The module is called `WebRTC`, as Google's is, so an app can have only one of the two.
+
+An app has to set three things.
+
+**1. The sound block.** Every block of the phone is waiting time, once at the microphone and once at the speaker. WebRTC
+asks for 20 ms, this build asks for 5. The phone decides what it really gives, so look at what came out. The simulator
+gives 10.7 ms whatever you ask for, and can say 2.7. Set it before the call starts:
+
+```swift
+let sound = RTCAudioSessionConfiguration.webRTC()
+sound.ioBufferDuration = 0.0025  // the default here is 0.005
+RTCAudioSessionConfiguration.setWebRTC(sound)
+// in the call
+print(AVAudioSession.sharedInstance().ioBufferDuration)
+```
+
+On the bench, on a wired line and without real sound hardware, the size changes the delay and not the sound
+([measured](../results/player-block.md)):
+
+| samples in a block | 120 | 128 | 256 | 512 |
+|---|---|---|---|---|
+| length, ms | 2.5 | 2.7 | 5.3 | 10.7 |
+| mouth to ear, ms | 27 | 30 | 34 | 42 |
+| ViSQOL, speech | 4.51 | 4.52 | 4.52 | 4.51 |
+
+Leave the rest of it alone: category `playAndRecord`, mode `voiceChat`, 48 kHz, one channel. WebRTC applies all of it when
+the sound starts. An app that sets up the audio session by itself has to set the same values.
+
+**2. 5 ms packets.** The sender uses what the other side's description asks for. So change the description that comes in,
+on both phones, before `setRemoteDescription`. `111` stands for the number in the line `a=rtpmap:111 opus/48000/2`.
+
+```
+a=fmtp:111 minptime=3;useinbandfec=0;maxaveragebitrate=48000
+a=ptime:5
+```
+
+Replace the `a=fmtp` line of Opus and any `a=ptime` that is there. `minptime` must not be above 5, or WebRTC raises `ptime`
+to it when it writes the description again. Take out the lines with `transport-cc`, `transport-wide-cc` and
+`abs-send-time` as well, which turns bandwidth estimation off. These are the values in
+[`low-delay.json`](../settings/low-delay.json).
+
+**3. CallKit only.** There the system starts the audio session, not WebRTC. Set `useManualAudio` of
+`RTCAudioSession.sharedInstance()` to true before the call. When CallKit says that the session is active, call
+`audioSessionDidActivate` and set `isAudioEnabled` to true. When it ends, `audioSessionDidDeactivate` and false.
+
+**Echo.** iOS cancels it, not WebRTC. The sound goes through Apple's voice-processing unit, which also does the volume
+control. WebRTC turns its own echo cancelling, noise suppression and volume control off on iPhones anyway, so patch 5 takes
+away only its filter for very low tones. The option to force WebRTC's own echo cancelling has no effect in this build.
+
 ## Decide this first: patch 5 turns off WebRTC's echo cancelling
 
 WebRTC's own echo cancelling, noise suppression and volume control only take blocks of 10 ms. With patch 5 they are out of
@@ -50,7 +106,7 @@ packets have had a chance to arrive too, and until the speaker asks for its next
 | `2-lower-jitter-buffer` | WebRTC's jitter buffer starts at 80 ms and moves in steps of 20. Now it starts at 20 and moves in steps of 5. Only used by `known`, as a comparison |
 | `3-opus-low-delay` | Opus normally looks 6.5 ms ahead, so that it can switch to a mode for very low bitrates. A call never uses that mode at 32 kbps and up. In the restricted mode it looks 2.5 ms ahead |
 | `4-own-player` | Puts `player/` in the place of WebRTC's jitter buffer |
-| `5-short-blocks` | WebRTC moves sound in blocks of 10 ms, and everything waits for a full block. Now the block is 2.5 ms, and the speaker gets exactly as many samples as it asks for |
+| `5-short-blocks` | WebRTC moves sound in blocks of 10 ms, and everything waits for a full block. Now the block is 2.5 ms, and the speaker gets exactly as many samples as it asks for, 128 or 512 on an iPhone. On iOS it also asks the phone for blocks of 5 ms instead of 20 |
 
 ## The player
 
@@ -86,11 +142,18 @@ to normal at once.
 ## Limits
 
 - The player takes mono Opus only, so WebRTC's way to send every packet twice (RED) does not work with it. The speaker has
-  to run at 48 kHz or a simple fraction of it.
+  to run at 48 kHz or a simple fraction of it. At 44.1 kHz the sound is right, but the delay is 20 ms longer. On iOS the
+  phone converts to 48 kHz in that case.
+- With patch 5 the sounds of two people talking to one phone are added up and clipped if that gets too loud. WebRTC's
+  limiter, which avoids the clipping, only takes blocks that divide by 20 and would stop the app at 128.
 - When the way gets shorter, the delay follows slowly: 4 s to be sure, then 1% faster. 60 ms less take about 10 s. Only
   100 ms and more are skipped at once.
 - The player guesses more sound than WebRTC's buffer does, because it waits less. `late_cost` in `player.h` sets the
   trade, and [results](../results) show it.
-- Only the macOS library is built and measured so far. iOS and the two fast ways to reach the sound hardware on Android
-  (AAudio, OpenSL ES) go through the code that patch 5 changes. Android's third way, AudioRecord, insists on 10 ms. No phone
-  has run any of it.
+- No phone has run any of it. The numbers come from macOS. The iOS simulator carries sound through its own audio unit at
+  the same quality, with blocks of 512 samples, and with those cut to 128 and 256. Real microphones, real block sizes and
+  echo are not tested.
+- In the simulator, turn the audio session to `playAndRecord` a second before the first call. Otherwise iOS can wait for
+  itself and stop the app after 9 s.
+- There is no Android library yet. Its two fast ways to reach the sound hardware (AAudio, OpenSL ES) go through the code
+  that patch 5 changes. The third, AudioRecord, insists on 10 ms.

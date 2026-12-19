@@ -1,19 +1,30 @@
 #!/bin/zsh
-# Builds WebRTC for macOS with the changes in patches/ and player/, and puts it in vendor/ for the bench.
-# usage: webrtc/build.sh <webrtc checkout>/src [stock] [known] [player] [sotto]
-#   stock: WebRTC as it comes. known: plus lower values in its jitter buffer and Opus's low-delay mode.
-#   player: plus our own player. sotto: plus blocks of 2.5 ms.
-# Without a name it builds all four. How to get the checkout: webrtc/README.md
+# Builds WebRTC with the changes in patches/ and player/, and puts it in vendor/.
+# usage: webrtc/build.sh <webrtc checkout>/src [stock] [known] [player] [sotto] [ios]
+#   For the bench, on macOS. stock: WebRTC as it comes. known: plus lower values in its jitter buffer and Opus's
+#   low-delay mode. player: plus our own player. sotto: plus blocks of 2.5 ms.
+#   For apps. ios: the same as sotto, for iPhones and the simulator.
+# Without a name it builds the four for the bench. How to get the checkout: webrtc/README.md
 set -e
+version=0.1.0
 here=${0:A:h}
 src=${1:A}; shift
 base=05e02da9d17f5844e84800fa524dd1eb57d7014c
-typeset -A count=(stock 1 known 3 player 4 sotto 5)
+typeset -A count=(stock 1 known 3 player 4 sotto 5 ios 5)
 export DEPOT_TOOLS_METRICS=0
 for name; do [ -n "$count[$name]" ] || { echo "no such build: $name"; exit 1; }; done
 cd $src
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "$src has changes of its own, they would be lost"; exit 1; }
 [ $# = 0 ] && set -- stock known player sotto
+
+build() {  # <folder in out/> <gn arguments> <target>...
+  buildtools/mac/gn gen -q out/$1 --args="$2 target_cpu=\"arm64\" is_debug=false is_component_build=false symbol_level=0
+    rtc_include_tests=false rtc_libvpx_build_vp9=false rtc_enable_objc_symbol_export=true
+    treat_warnings_as_errors=false use_siso=false"
+  nice third_party/ninja/ninja -C out/$1 -j ${JOBS:-6} ${@:3} > out/$1/build.log 2>&1 ||
+    { grep -E "error:|^FAILED" -A 6 out/$1/build.log | head -60; exit 1; }
+}
+
 for name; do
   git checkout -q --detach $base
   for i in {1..$count[$name]}; do
@@ -21,19 +32,30 @@ for name; do
   done
   git -c user.name=sotto -c user.email=sotto@localhost commit -qm "sotto: $name"
   mkdir -p sotto && cp $here/player/* sotto/
-  buildtools/mac/gn gen -q out/sotto --args='target_os="mac" target_cpu="arm64" is_debug=false is_component_build=false
-    symbol_level=0 rtc_include_tests=false rtc_libvpx_build_vp9=false rtc_enable_objc_symbol_export=true
-    treat_warnings_as_errors=false use_siso=false'
+  to=$here/../vendor/$name
+  if [ $name = ios ]; then
+    # Xcode's linker: the one in the checkout cannot read the iPhone SDK of Xcode 27 ("unknown architecture", arm64e.x1)
+    ios='target_os="ios" ios_enable_code_signing=false enable_stripping=true use_lld=false'
+    build ios-arm64 "$ios target_environment=\"device\"" framework_objc
+    build ios-arm64-simulator "$ios target_environment=\"simulator\"" framework_objc
+    rm -rf $to && mkdir -p $to
+    xcodebuild -create-xcframework -output $to/WebRTC.xcframework \
+      -framework $src/out/ios-arm64/WebRTC.framework -framework $src/out/ios-arm64-simulator/WebRTC.framework
+    for slice in $to/WebRTC.xcframework/*/WebRTC.framework; do
+      plutil -replace CFBundleShortVersionString -string $version $slice/Info.plist
+      codesign -f -s - $slice
+    done
+    echo "built vendor/ios"
+    continue
+  fi
   targets=(mac_framework_objc)
   [ $count[$name] -ge 4 ] && targets+=(sotto:sim)
-  nice third_party/ninja/ninja -C out/sotto -j ${JOBS:-6} $targets > out/sotto/build.log 2>&1 ||
-    { grep -E "error|FAILED" -A 6 out/sotto/build.log | head -60; exit 1; }
-  to=$here/../vendor/$name
+  build sotto 'target_os="mac"' $targets
   rm -rf $to && mkdir -p $to
   cp -R out/sotto/WebRTC.framework $to/
   cp out/sotto/gen/sdk/WebRTC.framework/Headers/*.h $to/WebRTC.framework/Versions/A/Headers/ # the build leaves them out
   rm -rf $to/WebRTC.framework/Versions/A/Versions
   codesign -f -s - $to/WebRTC.framework
+  if [ $count[$name] -ge 4 ]; then mkdir -p $here/../bin && cp out/sotto/sim $here/../bin/; fi
   echo "built vendor/$name"
 done
-if [ -f out/sotto/sim ]; then mkdir -p $here/../bin && cp out/sotto/sim $here/../bin/; fi

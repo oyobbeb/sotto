@@ -7,7 +7,7 @@ Voice calls between two people with as little delay as possible. Built on Google
 So far 27 ms on a wired line, 37 on Wi-Fi, 52 on 5G and 79 on LTE, without the phones' own sound hardware.
 [All results](results/README.md).
 
-> Early work. The iOS and Android libraries are not here yet.
+> Early work. The iOS library builds and runs in the simulator, but no phone has run it. The Android library is not here yet.
 
 ## What's inside
 
