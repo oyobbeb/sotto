@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security hole
+    url: https://github.com/oyobbeb/sotto/security/advisories/new
+    about: Not as an issue, please. This form is private.
