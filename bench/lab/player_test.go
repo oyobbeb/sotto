@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"math/rand/v2"
@@ -19,10 +20,35 @@ type heardCall struct {
 	back    func(normal, from, to float64) float64 // how long from `from` until the delay is normal again, s, or -1
 }
 
-// listen runs the player alone, with 5 ms packets and 2.5 ms blocks. way says how long a packet takes that leaves at `ms`,
-// less than 0 if it is lost. ppm is how much slower the speaker's clock runs than the microphone's. stop is when the speaker
-// stops and for how long, in ms.
+// listen runs the player alone on the test speech, with 5 ms packets and 2.5 ms blocks. way says how long a packet takes
+// that leaves at `ms`, less than 0 if it is lost. ppm is how much slower the speaker's clock runs than the microphone's.
+// stop is when the speaker stops and for how long, in ms.
 func listen(t *testing.T, seed uint64, seconds int, ppm float64, way func(ms float64) float64, stop ...float64) heardCall {
+	return listenTo(t, "../signal/speech.s16", seed, seconds, ppm, way, stop...)
+}
+
+// steadyNoise is 30 s of noise with no pause in it, as loud as the speech, so the delay shows at every moment. In speech
+// a pause hides the delay until the next word, and where the pauses are differs from one Mac's voices to the next.
+// Most of it is low, below 400 Hz: right after a stop the player runs one percent fast for a moment, and high notes drift
+// too far inside one window to match then.
+func steadyNoise(t *testing.T) string {
+	r, low, high := rand.New(rand.NewPCG(1, 1)), 0.0, 0.0
+	b := make([]byte, 0, 2*30*rate)
+	for range 30 * rate {
+		w := r.NormFloat64()
+		low += 0.05 * (w - low)   // below about 400 Hz
+		high += 0.30 * (w - high) // below about 2.7 kHz
+		b = binary.LittleEndian.AppendUint16(b, uint16(int16(13500*(0.8*low+0.2*high))))
+	}
+	path := filepath.Join(t.TempDir(), "noise.s16")
+	if err := os.WriteFile(path, b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+// listenTo is listen with any sound, 48 kHz and 16 bits.
+func listenTo(t *testing.T, sound string, seed uint64, seconds int, ppm float64, way func(ms float64) float64, stop ...float64) heardCall {
 	const frame, block = 240, 120
 	if _, err := os.Stat("../" + simBin); err != nil {
 		t.Skip("run webrtc/build.sh first: ", err)
@@ -42,7 +68,7 @@ func listen(t *testing.T, seed uint64, seconds int, ppm float64, way func(ms flo
 		}
 	}
 	f.Close()
-	args := []string{"../signal/speech.s16", "0", fmt.Sprint(seconds * rate), fmt.Sprint(frame), "48000", fmt.Sprint(block),
+	args := []string{sound, "0", fmt.Sprint(seconds * rate), fmt.Sprint(frame), "48000", fmt.Sprint(block),
 		"1.2", os.Getenv("TRIAL"), in, out}
 	for _, ms := range stop {
 		args = append(args, fmt.Sprint(ms))
@@ -56,7 +82,7 @@ func listen(t *testing.T, seed uint64, seconds int, ppm float64, way func(ms flo
 		t.Fatal(err)
 	}
 	heard, _ := readS16(out)
-	wav, _ := readS16("../signal/speech.s16")
+	wav, _ := readS16(sound)
 	spoken := make([]float32, len(heard))
 	for i := range spoken {
 		spoken[i] = wav[i%len(wav)]
@@ -134,12 +160,13 @@ func TestWayGetsShorter(t *testing.T) {
 }
 
 // As when a phone changes from the earpiece to the speaker: for a moment nobody asks for sound, and packets keep coming in.
-// They must not wait in the buffer after that, nor when the speaker starts later than the packets do. Stops at many places in
-// the speech, because a pause hides the delay. After more than 2 s the player starts over, and that takes a moment longer.
+// They must not wait in the buffer after that, nor when the speaker starts later than the packets do. On noise, because a
+// pause in speech hides the delay. Stops at many moments, because whether the player lands between two packets is chance.
 func TestSpeakerStops(t *testing.T) {
-	steady := listen(t, 1, 24, 0, quietLine)
+	noise := steadyNoise(t)
+	steady := listenTo(t, noise, 1, 24, 0, quietLine)
 	normal := steady.delay(8, 11)
-	for _, c := range []struct{ from, stop, most float64 }{{0, 100, 1}, {at, 100, .5}, {at, 200, .5}, {at, 300, .5}, {at, 1500, .5}, {at, 2500, 1}} {
+	for _, c := range []struct{ from, stop float64 }{{0, 100}, {at, 100}, {at, 200}, {at, 300}, {at, 1500}, {at, 2500}} {
 		back, guessed := make([]float64, 12), make([]float64, 12)
 		slots := make(chan struct{}, max(1, runtime.NumCPU()/2))
 		var wg sync.WaitGroup
@@ -150,14 +177,14 @@ func TestSpeakerStops(t *testing.T) {
 				if from > 0 {
 					from += float64(317 * i)
 				}
-				h := listen(t, uint64(i), 24, 0, quietLine, from, c.stop)
+				h := listenTo(t, noise, uint64(i), 24, 0, quietLine, from, c.stop)
 				back[i], guessed[i] = h.back(normal, (from+c.stop)/1000, 23), h.guessed-steady.guessed
 				<-slots
 			})
 		}
 		wg.Wait()
 		t.Logf("%4.0f ms without a speaker from %2.0f s on: delay up for %.2f s, at most %.2f, and at most %.2f s guessed", c.stop, c.from/1000, quantile(back, .5), slices.Max(back), slices.Max(guessed))
-		if slices.Min(back) < 0 || slices.Max(back) > c.most || slices.Max(guessed) > 0.1 {
+		if slices.Min(back) < 0 || slices.Max(back) > 0.2 || slices.Max(guessed) > 0.1 {
 			t.Errorf("out of bounds")
 		}
 	}
