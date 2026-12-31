@@ -124,3 +124,17 @@ func TestStoiRanksDamage(t *testing.T) {
 		t.Errorf("untouched %.4f, light noise %.3f, heavy noise %.3f", same, light, heavy)
 	}
 }
+
+// A Mac counts time from when it was switched on. After a bit more than two days, that many ns times the sample rate no
+// longer fit in 64 bits, and the search for the first sound used to start anywhere.
+func TestFirstSoundOnAMacThatIsOnForDays(t *testing.T) {
+	const t0 = 17 * 24 * 3600 * int64(1e9)
+	heard := make([]float32, 1000)
+	heard[481] = 0.5
+	at := t0 + 481*int64(1e9)/rate
+	for _, c := range []struct{ from, want int64 }{{0, at}, {t0, at}, {t0 + 5e6, at}, {t0 + 11e6, 0}} {
+		if got := firstSound(heard, t0, sideMeta{}, c.from); got != c.want {
+			t.Errorf("from %d: first sound at %d, want %d", c.from, got, c.want)
+		}
+	}
+}

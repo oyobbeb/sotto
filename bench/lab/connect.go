@@ -62,7 +62,8 @@ type Connect struct {
 // firstSound is the moment, on the clock of the packets, at which the speaker plays something louder than hiss, at `from` or after.
 func firstSound(heard []float32, t0 int64, ear sideMeta, from int64) int64 {
 	start := t0 + ear.PlayPhaseNs
-	for k := max(0, int((from-start)*rate/1e9)); k < len(heard); k++ {
+	// from may be 0, for "from the start". That far below start, times rate, does not fit in 64 bits.
+	for k := int(max(from-start, 0) * rate / 1e9); k < len(heard); k++ {
 		if math.Abs(float64(heard[k])) > 0.01 {
 			return start + int64(k)*1e9/rate
 		}
