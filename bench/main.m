@@ -615,7 +615,7 @@ int main(int argc, char **argv) {
       Negotiate(pa, pb);
       Wait(pa.connected, "connect A");
       Wait(pb.connected, "connect B");
-      connectedAt = (NowNs() - gT0) / 1e9;
+      connectedAt = NowNs() > gT0 ? (NowNs() - gT0) / 1e9 : 0;  // the call can stand before the grids start
       At(@"mute_at", ^{ pa.voice.isEnabled = pb.voice.isEnabled = NO; });
       At(@"speak_at", ^{
         Event(@"", @"speak");
