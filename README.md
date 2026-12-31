@@ -56,4 +56,5 @@ Takes about 30 seconds. [What you need first](bench/README.md#what-it-needs).
 
 ## License
 
-[Apache 2.0](LICENSE)
+[Apache 2.0](LICENSE). The patches quote lines of WebRTC, and what `webrtc/build.sh` builds is WebRTC, which keeps
+[its own licence](webrtc/LICENSE.webrtc). [NOTICE](NOTICE) says what that asks of you.

@@ -37,6 +37,9 @@ webrtc/build.sh <path>/webrtc-checkout/src ios
 This puts `WebRTC.xcframework` into `vendor/ios`: the `sotto` build for iPhones and for the simulator on Apple silicon,
 from iOS 14 on. The module is called `WebRTC`, as Google's is, so an app can have only one of the two.
 
+Inside it is `LICENSE.md` with the licences of WebRTC and of every library built into it. An app that ships the library
+has to show them, and so does anyone who passes the library on. [NOTICE](../NOTICE) has the short version.
+
 If an app stops at `ld: mis-aligned LINKEDIT string pool`, the library was stripped with LLVM's `llvm-strip`. Build it
 again and strip it with Xcode's. A second strip does not repair it.
 

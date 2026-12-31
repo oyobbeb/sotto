@@ -41,6 +41,9 @@ for name; do
     rm -rf $to && mkdir -p $to
     xcodebuild -create-xcframework -output $to/WebRTC.xcframework \
       -framework $src/out/ios-arm64/WebRTC.framework -framework $src/out/ios-arm64-simulator/WebRTC.framework
+    # The licences of WebRTC and of all that is built into it. They have to go wherever the library goes.
+    python3 tools_webrtc/libs/generate_licenses.py --target //sdk:framework_objc $to/WebRTC.xcframework \
+      out/ios-arm64 out/ios-arm64-simulator
     for slice in $to/WebRTC.xcframework/*/WebRTC.framework; do
       xcrun strip -x -S $slice/WebRTC  # not enable_stripping: that llvm-strip can misalign the string table, and Xcode's linker refuses it
       plutil -replace CFBundleShortVersionString -string $version $slice/Info.plist

@@ -1,0 +1,23 @@
+Sotto
+Copyright 2026 The Sotto Authors
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+
+WebRTC
+
+The patches in webrtc/patches change files of WebRTC and quote lines of them.
+Those lines, what webrtc/build.sh builds, and every binary made from it are
+
+    Copyright (c) 2011, The WebRTC project authors. All rights reserved.
+
+and stay under WebRTC's own licence, a BSD licence with three clauses. A copy
+is in webrtc/LICENSE.webrtc, and the patent grant that goes with it in
+webrtc/PATENTS.webrtc.
+
+A binary of WebRTC also holds other libraries, Opus, BoringSSL and libsrtp
+among them, each under its own licence. webrtc/build.sh writes all of them to
+LICENSE.md inside vendor/ios/WebRTC.xcframework. Whoever passes the binary on
+has to pass that file on with it, and an app that ships it has to show it.
+
+Sotto is not part of the WebRTC project, and Google does not endorse it.
