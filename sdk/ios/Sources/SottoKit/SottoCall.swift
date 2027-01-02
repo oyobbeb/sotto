@@ -9,7 +9,7 @@ public nonisolated struct SottoIceServer: Decodable, Equatable, Sendable {
     public var credential: String
 }
 
-/// One voice call, through relays only. Make a new one to call again
+/// One voice call, through relays only. Make a new one to call again. Letting go of it hangs up
 public final class SottoCall: NSObject {
     public nonisolated enum State: Equatable, Sendable {
         case waiting
@@ -65,6 +65,12 @@ public final class SottoCall: NSObject {
         self.iceServers = iceServers
         self.isSilent = isSilent
         self.send = send
+    }
+
+    /// On the main actor, whichever thread lets go last: WebRTC must not be closed from one of its own
+    isolated deinit {
+        onState = { _ in }
+        end(.hungUp)
     }
 
     /// Borrows the audio session. Call it before the first signal goes out or comes in
