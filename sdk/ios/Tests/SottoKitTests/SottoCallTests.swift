@@ -8,17 +8,42 @@ struct SottoCallTests {
     /// "!" sorts before every id, so this side waits for the offer and makes no connection. "~" sorts after every id
     private func hello(from peer: String) -> SottoSignal { SottoSignal(from: peer, type: .hello) }
 
-    @Test func hangsUpWhenItIsLetGo() async {
+    @Test func hangsUpWhenItIsLetGo() async throws {
         var sent: [SottoSignal.Kind] = []
-        var states: [SottoCall.State] = []
         var call: SottoCall? = SottoCall(iceServers: [], isSilent: true) { sent.append($0.type) }
-        call?.onState = { states.append($0) }
         await call?.receive(hello(from: "!"))
+        var states = try #require(call).values(of: \.state).makeAsyncIterator()
+        #expect(await states.next() == .connecting)
 
         call = nil
 
         #expect(sent == [.hello, .bye])
-        #expect(states == [.connecting])
+        #expect(await states.next() == nil)
+    }
+
+    @Test func passesOnItsStateUntilItHasEnded() async {
+        let call = SottoCall(iceServers: [], isSilent: true) { _ in }
+        var states = call.values(of: \.state).makeAsyncIterator()
+        #expect(await states.next() == .waiting)
+
+        await call.receive(hello(from: "!"))
+        #expect(await states.next() == .connecting)
+
+        call.hangUp()
+        #expect(await states.next() == .ended(.hungUp))
+        #expect(await states.next() == nil)
+    }
+
+    @Test func passesOnEveryValueTheSameWay() async {
+        let call = SottoCall(iceServers: [], isSilent: true) { _ in }
+        var muted = call.values(of: \.isMuted).makeAsyncIterator()
+        #expect(await muted.next() == false)
+
+        call.setMuted(true)
+        #expect(await muted.next() == true)
+
+        call.hangUp()
+        #expect(await muted.next() == nil)
     }
 
     @Test func closesItsConnectionWhenItIsLetGo() async throws {
@@ -41,10 +66,33 @@ struct SottoCallTests {
         withObservationTracking { _ = call.isSpeakerOn } onChange: { changed.append("speaker") }
         withObservationTracking { _ = call.state } onChange: { changed.append("state") }
 
-        call.isSpeakerOn = true
+        call.setSpeakerOn(true)
         await call.receive(hello(from: "!"))
 
         #expect(changed == ["speaker", "state"])
+        #expect(call.isSpeakerOn)
+    }
+
+    @Test func saysWhereTheSoundReallyGoesWhenIosRefuses() async {
+        var asked: [AVAudioSession.PortOverride] = []
+        var refuses = false
+        let call = SottoCall(iceServers: [], isSilent: true) { _ in }
+        call.overrideOutput = {
+            asked.append($0)
+            if refuses { throw CocoaError(.featureUnsupported) }
+        }
+        // Before there is a connection the choice is kept, and iOS is not asked
+        call.setSpeakerOn(true)
+        #expect(asked.isEmpty)
+        await call.receive(hello(from: "~"))
+
+        call.setSpeakerOn(true)
+        #expect(asked == [.speaker])
+        #expect(call.isSpeakerOn)
+
+        refuses = true
+        call.setSpeakerOn(false)
+        #expect(call.isSpeakerOn)
     }
 
     @Test(arguments: [

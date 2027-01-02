@@ -5,6 +5,11 @@ One voice call between two iPhones through a TURN relay, as a Swift package for 
 running call, and `SottoConnect` how long it took to connect. The package sets the sound block and the 5 ms packets that
 [On iOS](../../webrtc/README.md#on-ios) asks for.
 
+A call keeps its state as state: `state`, `isMuted`, `isSpeakerOn`, `connect` and `reading`. A SwiftUI view that reads
+them follows them, and other code follows one with `for await state in call.values(of: \.state)`, which ends when the call
+has. Only the call changes them, and the app asks it with `setMuted`, `setSpeakerOn` and `hangUp`. The
+[Android kit](../android) has the same state and the same functions.
+
 Build the library first, from the top folder of this repo: `webrtc/build.sh <path>/webrtc-checkout/src ios`. It puts
 `WebRTC.xcframework` into `vendor/ios`, where `Package.swift` in the top folder looks for it. `vendor/` is not in git, so an
 app has to add the package as a folder on disk. By its address the package does not resolve yet.

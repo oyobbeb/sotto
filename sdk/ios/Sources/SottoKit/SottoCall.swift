@@ -11,7 +11,9 @@ public nonisolated struct SottoIceServer: Decodable, Equatable, Sendable {
 }
 
 /// One voice call, through relays only. Make a new one to call again. Letting go of it hangs up.
-/// `state`, `isMuted`, `isSpeakerOn` and `connect` are its state: read them, and a view that does follows them
+///
+/// `state`, `isMuted`, `isSpeakerOn`, `connect` and `reading` are its state. Read them, and a SwiftUI view that does
+/// follows them. Other code follows one with `values(of:)`. Only the call changes them: ask it with its functions
 @Observable
 public final class SottoCall: NSObject {
     public nonisolated enum State: Equatable, Sendable {
@@ -27,23 +29,17 @@ public final class SottoCall: NSObject {
         Bundle(for: RTCPeerConnection.self).object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
     }
 
-    public private(set) var state: State = .waiting {
-        didSet { if state != oldValue { onState(state) } }
-    }
-    /// Whether this phone makes the offer
-    public var offers: Bool { handshake.offers }
-    public var isMuted = false {
-        didSet { applyMute() }
-    }
-    /// Goes off by itself when iOS takes the loudspeaker away, as it does when earphones go in or out
-    public var isSpeakerOn = false {
-        didSet { applySpeaker() }
-    }
-    public var onState: (State) -> Void = { _ in }
+    public private(set) var state: State = .waiting
+    public private(set) var isMuted = false
+    /// Whether the call's sound is set to the loudspeaker. Goes off by itself when iOS takes the loudspeaker away, as it
+    /// does when earphones go in or out, and stays off when iOS refuses it
+    public private(set) var isSpeakerOn = false
     /// Fills up while the call connects. All of it is there at the second reading
     public private(set) var connect = SottoConnect()
-    /// Once a second while connected
-    public var onReading: (SottoReading) -> Void = { _ in }
+    /// The newest one. A new one comes once a second while connected
+    public private(set) var reading: SottoReading?
+    /// Whether this phone makes the offer
+    public var offers: Bool { handshake.offers }
 
     private static let logger = Logger(subsystem: "SottoKit", category: "SottoCall")
     private static let connectTimeout: Duration = .seconds(20)
@@ -65,6 +61,13 @@ public final class SottoCall: NSObject {
     private var borrowed: (category: AVAudioSession.Category, mode: AVAudioSession.Mode, options: AVAudioSession.CategoryOptions)?
     /// Whether iOS was last asked for the loudspeaker
     private var hasSpeaker = false
+    /// Asks iOS. The simulator never says no, so a test puts its own here
+    @ObservationIgnored var overrideOutput: (AVAudioSession.PortOverride) throws -> Void = { port in
+        let session = RTCAudioSession.sharedInstance()
+        session.lockForConfiguration()
+        defer { session.unlockForConfiguration() }
+        try session.overrideOutputAudioPort(port)
+    }
 
     /// With `isSilent` the call sends silence and plays nothing. The simulator uses the microphone and speaker of the Mac
     public init(iceServers: [SottoIceServer], isSilent: Bool, send: @escaping (SottoSignal) -> Void) {
@@ -75,8 +78,26 @@ public final class SottoCall: NSObject {
 
     /// On the main actor, whichever thread lets go last: WebRTC must not be closed from one of its own
     isolated deinit {
-        onState = { _ in }
         end(.hungUp)
+    }
+
+    /// The value now, and again each time it changes, until the call has ended or is let go. One who reads slowly gets
+    /// the newest only. For code that is not a SwiftUI view. From iOS 26 on, `Observations` of Swift does the same
+    public func values<Value: Equatable & Sendable>(of path: KeyPath<SottoCall, Value>) -> AsyncStream<Value> {
+        let (values, continuation) = AsyncStream.makeStream(of: Value.self, bufferingPolicy: .bufferingNewest(1))
+        Follower(of: self, into: continuation) { $0[keyPath: path] }.step()
+        return values
+    }
+
+    public func setMuted(_ isMuted: Bool) {
+        self.isMuted = isMuted
+        applyMute()
+    }
+
+    /// Before the call has sound this is kept, and used when it has
+    public func setSpeakerOn(_ isSpeakerOn: Bool) {
+        self.isSpeakerOn = isSpeakerOn
+        applySpeaker()
     }
 
     /// Borrows the audio session. Call it before the first signal goes out or comes in
@@ -219,14 +240,12 @@ public final class SottoCall: NSObject {
 
     private func applySpeaker() {
         guard connection != nil else { return }
-        let session = RTCAudioSession.sharedInstance()
-        session.lockForConfiguration()
-        defer { session.unlockForConfiguration() }
         do {
-            try session.overrideOutputAudioPort(isSpeakerOn ? .speaker : .none)
+            try overrideOutput(isSpeakerOn ? .speaker : .none)
             hasSpeaker = isSpeakerOn
         } catch {
             Self.logger.error("could not switch the speaker: \(error)")
+            isSpeakerOn = hasSpeaker
         }
     }
 
@@ -238,7 +257,7 @@ public final class SottoCall: NSObject {
     private func routeChanged(_ reason: AVAudioSession.RouteChangeReason) {
         let outputs = AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portType)
         guard hasSpeaker, Self.lostSpeaker(reason, outputs: outputs) else { return }
-        isSpeakerOn = false
+        setSpeakerOn(false)
     }
 
     private func connectionChanged() {
@@ -278,11 +297,15 @@ public final class SottoCall: NSObject {
         guard var reading = await readStats(), !Task.isCancelled else { return }
         reading.relayRoundTrip = relayPing?.next()
         reading.sound = SottoReading.Sound(AVAudioSession.sharedInstance())
-        onReading(reading)
+        self.reading = reading
+    }
+
+    fileprivate var hasEnded: Bool {
+        if case .ended = state { true } else { false }
     }
 
     private func end(_ ending: Ending) {
-        if case .ended = state { return }
+        if hasEnded { return }
         if ending != .peerLeft, handshake.peer != nil { reply(.bye) }
         ticks?.cancel()
         deadline?.cancel()
@@ -307,6 +330,34 @@ public final class SottoCall: NSObject {
             Self.logger.error("could not give the audio session back: \(error)")
         }
         Self.logger.info("gave the audio session back: \(borrowed.category.rawValue), active=\(RTCAudioSession.sharedInstance().isActive)")
+    }
+}
+
+/// Passes one value of a call on each time it changes. The call holds it until the next change, and no longer than itself
+private final class Follower<Value: Equatable & Sendable> {
+    private weak var call: SottoCall?
+    private let continuation: AsyncStream<Value>.Continuation
+    private let read: (SottoCall) -> Value
+    private var last: Value?
+
+    init(of call: SottoCall, into continuation: AsyncStream<Value>.Continuation, read: @escaping (SottoCall) -> Value) {
+        self.call = call
+        self.continuation = continuation
+        self.read = read
+    }
+
+    func step() {
+        guard let call else { return continuation.finish() }
+        let (value, hasEnded) = withObservationTracking {
+            (read(call), call.hasEnded)
+        } onChange: { [self] in
+            Task { @MainActor in step() }
+        }
+        if value != last {
+            last = value
+            continuation.yield(value)
+        }
+        if hasEnded { continuation.finish() }
     }
 }
 
