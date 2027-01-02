@@ -6,10 +6,21 @@ plugins {
 android {
     namespace = "io.github.oyobbeb.sotto"
     compileSdk = 36
-    defaultConfig.minSdk = 26
+    defaultConfig {
+        minSdk = 26
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+    // The tests on a phone read the same samples as the tests on this computer
+    sourceSets.getByName("androidTest").assets.srcDir("../wire")
+    // ./gradlew phoneDebugAndroidTest starts this emulator, runs the tests on it and stops it
+    testOptions.managedDevices.localDevices.create("phone") {
+        device = "Pixel 6"
+        apiLevel = 36
+        systemImageSource = "aosp"
     }
 }
 
@@ -20,4 +31,7 @@ dependencies {
     api("org.jetbrains.kotlinx:kotlinx-serialization-core:1.11.0")
     testImplementation(kotlin("test-junit"))
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+    androidTestImplementation(files("../../vendor/android/libwebrtc.aar"))
+    androidTestImplementation(kotlin("test-junit"))
+    androidTestImplementation("androidx.test:runner:1.7.0")
 }

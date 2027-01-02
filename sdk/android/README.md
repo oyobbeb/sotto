@@ -20,11 +20,14 @@ The app asks the person for the microphone before the call.
 
 ## Where it stands
 
-No call has been made with it yet. `SottoCall` compiles against WebRTC's Android API and has never run. The other parts
-are tested on the JVM, on the same signals and the same real offer as the iOS kit ([`sdk/wire`](../wire)):
+No call has connected with it yet. On an emulator and with the real library, `SottoCall` makes an offer, answers the
+offer of the iOS kit, borrows the phone's sound and gives it back, and hangs up. The other parts are tested on the JVM.
+Both use the same signals and the same real offer as the iOS kit ([`sdk/wire`](../wire)):
 
 ```sh
-cd sdk/android && ./gradlew testDebugUnitTest
+cd sdk/android
+./gradlew testDebugUnitTest
+./gradlew phoneDebugAndroidTest   # starts an emulator with no window and no sound, and stops it again
 ```
 
 What is missing next to the iOS kit:
