@@ -1,4 +1,5 @@
 import AVFoundation
+import Observation
 import Testing
 @testable import SottoKit
 
@@ -34,16 +35,16 @@ struct SottoCallTests {
         #expect(sent == [.hello, .offer, .bye])
     }
 
-    @Test func saysWhenTheSpeakerChanges() {
-        var changes: [Bool] = []
+    @Test func showsItsStateToWhoeverReadsIt() async {
+        var changed: [String] = []
         let call = SottoCall(iceServers: [], isSilent: true) { _ in }
-        call.onSpeaker = { changes.append($0) }
+        withObservationTracking { _ = call.isSpeakerOn } onChange: { changed.append("speaker") }
+        withObservationTracking { _ = call.state } onChange: { changed.append("state") }
 
         call.isSpeakerOn = true
-        call.isSpeakerOn = true
-        call.isSpeakerOn = false
+        await call.receive(hello(from: "!"))
 
-        #expect(changes == [true, false])
+        #expect(changed == ["speaker", "state"])
     }
 
     @Test(arguments: [

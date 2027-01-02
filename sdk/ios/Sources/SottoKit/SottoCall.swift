@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import Observation
 import os
 @preconcurrency import WebRTC
 
@@ -9,7 +10,9 @@ public nonisolated struct SottoIceServer: Decodable, Equatable, Sendable {
     public var credential: String
 }
 
-/// One voice call, through relays only. Make a new one to call again. Letting go of it hangs up
+/// One voice call, through relays only. Make a new one to call again. Letting go of it hangs up.
+/// `state`, `isMuted`, `isSpeakerOn` and `connect` are its state: read them, and a view that does follows them
+@Observable
 public final class SottoCall: NSObject {
     public nonisolated enum State: Equatable, Sendable {
         case waiting
@@ -34,13 +37,8 @@ public final class SottoCall: NSObject {
     }
     /// Goes off by itself when iOS takes the loudspeaker away, as it does when earphones go in or out
     public var isSpeakerOn = false {
-        didSet {
-            applySpeaker()
-            if isSpeakerOn != oldValue { onSpeaker(isSpeakerOn) }
-        }
+        didSet { applySpeaker() }
     }
-    /// When the loudspeaker goes on or off, whoever did it
-    public var onSpeaker: (Bool) -> Void = { _ in }
     public var onState: (State) -> Void = { _ in }
     /// Fills up while the call connects. All of it is there at the second reading
     public private(set) var connect = SottoConnect()
