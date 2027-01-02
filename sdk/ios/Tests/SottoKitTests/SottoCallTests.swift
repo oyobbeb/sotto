@@ -1,3 +1,4 @@
+import AVFoundation
 import Testing
 @testable import SottoKit
 
@@ -31,6 +32,30 @@ struct SottoCallTests {
         for _ in 0..<1000 where held != nil { try await Task.sleep(for: .milliseconds(1)) }
 
         #expect(sent == [.hello, .offer, .bye])
+    }
+
+    @Test func saysWhenTheSpeakerChanges() {
+        var changes: [Bool] = []
+        let call = SottoCall(iceServers: [], isSilent: true) { _ in }
+        call.onSpeaker = { changes.append($0) }
+
+        call.isSpeakerOn = true
+        call.isSpeakerOn = true
+        call.isSpeakerOn = false
+
+        #expect(changes == [true, false])
+    }
+
+    @Test(arguments: [
+        (AVAudioSession.RouteChangeReason.newDeviceAvailable, AVAudioSession.Port.headphones, true),
+        (.oldDeviceUnavailable, .builtInReceiver, true),
+        (.oldDeviceUnavailable, .builtInSpeaker, false),
+        // WebRTC sets the category when the call starts. That is not the user
+        (.categoryChange, .builtInReceiver, false),
+        (.override, .builtInReceiver, false),
+    ])
+    func losesTheSpeakerWhenEarphonesGoInOrOut(reason: AVAudioSession.RouteChangeReason, output: AVAudioSession.Port, lost: Bool) {
+        #expect(SottoCall.lostSpeaker(reason, outputs: [output]) == lost)
     }
 
     @Test func saysByeOnce() async {

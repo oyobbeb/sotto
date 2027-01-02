@@ -32,9 +32,15 @@ public final class SottoCall: NSObject {
     public var isMuted = false {
         didSet { applyMute() }
     }
+    /// Goes off by itself when iOS takes the loudspeaker away, as it does when earphones go in or out
     public var isSpeakerOn = false {
-        didSet { applySpeaker() }
+        didSet {
+            applySpeaker()
+            if isSpeakerOn != oldValue { onSpeaker(isSpeakerOn) }
+        }
     }
+    /// When the loudspeaker goes on or off, whoever did it
+    public var onSpeaker: (Bool) -> Void = { _ in }
     public var onState: (State) -> Void = { _ in }
     /// Fills up while the call connects. All of it is there at the second reading
     public private(set) var connect = SottoConnect()
@@ -59,6 +65,8 @@ public final class SottoCall: NSObject {
     private var ticks: Task<Void, Never>?
     private var deadline: Task<Void, Never>?
     private var borrowed: (category: AVAudioSession.Category, mode: AVAudioSession.Mode, options: AVAudioSession.CategoryOptions)?
+    /// Whether iOS was last asked for the loudspeaker
+    private var hasSpeaker = false
 
     /// With `isSilent` the call sends silence and plays nothing. The simulator uses the microphone and speaker of the Mac
     public init(iceServers: [SottoIceServer], isSilent: Bool, send: @escaping (SottoSignal) -> Void) {
@@ -218,9 +226,21 @@ public final class SottoCall: NSObject {
         defer { session.unlockForConfiguration() }
         do {
             try session.overrideOutputAudioPort(isSpeakerOn ? .speaker : .none)
+            hasSpeaker = isSpeakerOn
         } catch {
             Self.logger.error("could not switch the speaker: \(error)")
         }
+    }
+
+    /// iOS keeps the loudspeaker only until the route changes. Other changes, as when the call starts, are WebRTC's own
+    nonisolated static func lostSpeaker(_ reason: AVAudioSession.RouteChangeReason, outputs: [AVAudioSession.Port]) -> Bool {
+        (reason == .newDeviceAvailable || reason == .oldDeviceUnavailable) && !outputs.contains(.builtInSpeaker)
+    }
+
+    private func routeChanged(_ reason: AVAudioSession.RouteChangeReason) {
+        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portType)
+        guard hasSpeaker, Self.lostSpeaker(reason, outputs: outputs) else { return }
+        isSpeakerOn = false
     }
 
     private func connectionChanged() {
@@ -347,5 +367,11 @@ extension SottoCall: RTCAudioSessionDelegate {
 
     public nonisolated func audioSession(_ audioSession: RTCAudioSession, didSetActive active: Bool) {
         if active { reach(.sessionActive) }
+    }
+
+    public nonisolated func audioSessionDidChangeRoute(
+        _ session: RTCAudioSession, reason: AVAudioSession.RouteChangeReason, previousRoute: AVAudioSessionRouteDescription
+    ) {
+        Task { @MainActor in routeChanged(reason) }
     }
 }
