@@ -15,11 +15,11 @@ jobs:
       DEPOT_TOOLS_METRICS: 0
     steps:
       - name: Make room
-        # WebRTC's guide gives 16 GB for the checkout alone. These come with the runner and are not used here
+        # The checkout takes 24 GB and the build 1 GB more. These come with the runner and are not used here
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/share/swift /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           df -h /
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Get WebRTC
         run: |
           sudo apt-get update -q && sudo apt-get install -yq zsh
@@ -40,7 +40,7 @@ jobs:
         run: |
           zsh webrtc/build.sh "$RUNNER_TEMP/webrtc/src" android
           df -h /
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sotto-android
           path: vendor/android
