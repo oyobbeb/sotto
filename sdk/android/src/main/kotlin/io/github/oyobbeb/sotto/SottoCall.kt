@@ -44,7 +44,7 @@ data class SottoIceServer(val urls: List<String>, val username: String, val cred
  * One voice call, through relays only. Make a new one to call again, and hang up when you let go of it.
  *
  * `state`, `isMuted`, `isSpeakerOn`, `connect` and `reading` are its state: read them, or collect them to follow them.
- * Set `isMuted` and `isSpeakerOn` as you like. Use the call from the main thread.
+ * Only the call changes them: ask it with its functions. Use the call from the main thread.
  *
  * With `isSilent` the call sends silence and plays nothing. `send` gets every signal for the other phone
  */
@@ -64,17 +64,21 @@ class SottoCall(
     enum class Ending { HungUp, PeerLeft, Failed }
 
     private val mutableState = MutableStateFlow<State>(State.Waiting)
+    private val mutableIsMuted = MutableStateFlow(false)
+    private val mutableIsSpeakerOn = MutableStateFlow(false)
     private val mutableConnect = MutableStateFlow(SottoConnect())
     private val mutableReading = MutableStateFlow<SottoReading?>(null)
 
     val state = mutableState.asStateFlow()
-    val isMuted = MutableStateFlow(false)
-    val isSpeakerOn = MutableStateFlow(false)
+    val isMuted = mutableIsMuted.asStateFlow()
+
+    /** Whether the call's sound is set to the loudspeaker */
+    val isSpeakerOn = mutableIsSpeakerOn.asStateFlow()
 
     /** Fills up while the call connects. All of it is there at the second reading */
     val connect = mutableConnect.asStateFlow()
 
-    /** A new one every second while connected */
+    /** The newest one. A new one comes once a second while connected */
     val reading = mutableReading.asStateFlow()
 
     /** Whether this phone makes the offer */
@@ -109,8 +113,6 @@ class SottoCall(
     init {
         // WebRTC's steps wait for each other, so one signal is worked on at a time, in the order they came in
         scope.launch { for (signal in signals) take(signal) }
-        scope.launch { isMuted.collect { applyMute() } }
-        scope.launch { isSpeakerOn.collect { applySpeaker() } }
     }
 
     /** Call it each time the signalling connection opens */
@@ -120,6 +122,17 @@ class SottoCall(
 
     fun receive(signal: SottoSignal) {
         signals.trySend(signal)
+    }
+
+    fun setMuted(isMuted: Boolean) {
+        mutableIsMuted.value = isMuted
+        applyMute()
+    }
+
+    /** Before the call has sound this is kept, and used when it has */
+    fun setSpeakerOn(isSpeakerOn: Boolean) {
+        mutableIsSpeakerOn.value = isSpeakerOn
+        applySpeaker()
     }
 
     fun hangUp() = end(Ending.HungUp)

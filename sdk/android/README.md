@@ -4,14 +4,14 @@ The [iOS kit](../ios) in Kotlin, for Android 8 and later: `SottoCall` makes one 
 `SottoSignal` is what the two phones send each other over a connection of yours, `SottoReading` holds the numbers of a
 running call, and `SottoConnect` how long it took to connect.
 
-A call keeps its state as state. `state`, `connect` and `reading` are `StateFlow`s to read or collect, and `isMuted` and
-`isSpeakerOn` are `MutableStateFlow`s that the app sets:
+A call keeps its state as state, the same way as on iOS. `state`, `isMuted`, `isSpeakerOn`, `connect` and `reading` are
+`StateFlow`s to read or collect. Only the call changes them, and the app asks it with its functions:
 
 ```kotlin
 val call = SottoCall(context, iceServers) { signal -> socket.send(Json.encodeToString(signal)) }
 call.greet()                                  // each time the signalling connection opens
 call.receive(Json.decodeFromString(frame))    // every frame that comes in
-call.isMuted.value = true
+call.setMuted(true)
 call.state.collect { if (it is SottoCall.State.Ended) leave() }
 call.hangUp()                                 // always, when you let go of it
 ```
