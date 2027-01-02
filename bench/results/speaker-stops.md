@@ -64,4 +64,6 @@ Tried offline, on a wired line.
 - A speaker that asks for 80 ms of sound at once is fine. At 160 ms each time looks like a stop, and a third of the sound is
   made up.
 - After more than 2 s the player starts over, as in a new call. That takes up to 1 s, in both builds.
-- No phone has run 0.1.1 yet.
+- A speaker that stays off for minutes cost memory up to build 0.1.1: the player kept every packet that came in, about
+  2.6 MB a minute with 5 ms packets, 8.0 MB after 3 min. Since 0.1.2 it keeps the last 2 s, 0.1 MB after the same 3 min.
+- No phone has run a build after 0.1.0 yet.

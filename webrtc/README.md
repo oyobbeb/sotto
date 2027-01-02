@@ -146,7 +146,8 @@ to normal at once.
 **What if the speaker stops.** A phone asks for no sound for a moment when it changes from the earpiece to the loudspeaker.
 Packets keep coming in, and without a rule for it they would all wait in front of the speaker from then on. The player
 notices that the speaker is more than 50 ms late, drops what came in meanwhile and goes on at the delay it had
-([measured](../bench/results/speaker-stops.md)).
+([measured](../bench/results/speaker-stops.md)). While the speaker stays off, as in a phone call that cuts in, the player
+keeps the last 2 s of packets and no more.
 
 `bench/lab/player_test.go` checks all of these, and two sound cards that do not run equally fast.
 

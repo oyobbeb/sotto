@@ -90,6 +90,8 @@ int Player::InsertPacket(const webrtc::RTPHeader& header, std::span<const uint8_
   }
   late_since_ms_ = -1;
   packets_.try_emplace(start, Packet{{payload.begin(), payload.end()}, NowMs(), info});
+  // While nobody asks for sound, nothing takes the packets out. One this far behind a new one is never played.
+  packets_.erase(packets_.begin(), packets_.lower_bound(start - kJump));
   return kOK;
 }
 

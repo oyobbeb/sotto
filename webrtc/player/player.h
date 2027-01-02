@@ -10,6 +10,7 @@
 //   - The timing can be better (see lead.h): play about one percent faster or slower until it is. At that size nobody hears
 //     it, and unlike cutting out whole pitch periods it needs no sound in stock.
 // If the speaker itself stops for a moment, what came in meanwhile is dropped, so that it does not stay behind for good.
+// While it stays off, only the last 2 s of packets are kept.
 
 #ifndef SOTTO_PLAYER_PLAYER_H_
 #define SOTTO_PLAYER_PLAYER_H_

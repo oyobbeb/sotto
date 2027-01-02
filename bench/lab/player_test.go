@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"slices"
 	"sync"
+	"syscall"
 	"testing"
 )
 
@@ -18,6 +19,7 @@ type heardCall struct {
 	guessed float64 // s of made-up sound, not counting the first 6 s
 	delay   func(from, to float64) float64
 	back    func(normal, from, to float64) float64 // how long from `from` until the delay is normal again, s, or -1
+	memory  float64                                // the most that the player's process had at one time, MB
 }
 
 // listen runs the player alone on the test speech, with 5 ms packets and 2.5 ms blocks. way says how long a packet takes
@@ -73,7 +75,8 @@ func listenTo(t *testing.T, sound string, seed uint64, seconds int, ppm float64,
 	for _, ms := range stop {
 		args = append(args, fmt.Sprint(ms))
 	}
-	b, err := exec.Command("../"+simBin, args...).Output()
+	sim := exec.Command("../"+simBin, args...)
+	b, err := sim.Output()
 	var said struct{ Concealed float64 }
 	if err == nil {
 		err = json.Unmarshal(b, &said)
@@ -99,7 +102,7 @@ func listenTo(t *testing.T, sound string, seed uint64, seconds int, ppm float64,
 			when, lag = append(when, float64(w.At)/rate), append(lag, w.Lag*1000/rate)
 		}
 		return backAfter(when, lag, normal, from)
-	}}
+	}, float64(sim.ProcessState.SysUsage().(*syscall.Rusage).Maxrss) / 1e6} // macOS counts in bytes
 }
 
 const at = 12000 // ms into the call, when things happen
@@ -187,6 +190,20 @@ func TestSpeakerStops(t *testing.T) {
 		if slices.Min(back) < 0 || slices.Max(back) > 0.2 || slices.Max(guessed) > 0.1 {
 			t.Errorf("out of bounds")
 		}
+	}
+}
+
+// A phone can leave the speaker off for minutes, as when a phone call cuts in. What comes in meanwhile is never played, so
+// it must not be kept either, and the sound is back as soon as the speaker is.
+func TestSpeakerStopsForMinutes(t *testing.T) {
+	const seconds, stop = 200, 180_000
+	noise := steadyNoise(t)
+	steady := listenTo(t, noise, 1, seconds, 0, quietLine)
+	h := listenTo(t, noise, 1, seconds, 0, quietLine, at, stop)
+	back, kept := h.back(steady.delay(8, 11), (at+stop)/1000, seconds-1), h.memory-steady.memory
+	t.Logf("3 min without a speaker: delay up for %.2f s, %.1f MB kept", back, kept)
+	if back < 0 || back > 0.2 || kept > 1 {
+		t.Errorf("out of bounds")
 	}
 }
 

@@ -6,7 +6,7 @@
 #   For apps. ios: the same as sotto, for iPhones and the simulator.
 # Without a name it builds the four for the bench. How to get the checkout: webrtc/README.md
 set -e
-version=0.1.1
+version=0.1.2
 here=${0:A:h}
 src=${1:A}; shift
 base=05e02da9d17f5844e84800fa524dd1eb57d7014c
