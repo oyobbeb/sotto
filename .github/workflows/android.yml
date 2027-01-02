@@ -1,0 +1,47 @@
+# Builds the library for Android and keeps it with the run. WebRTC builds for Android on Linux only, so a Mac cannot.
+# Get it with: gh run download <run> -n sotto-android -D vendor/android
+name: android
+on:
+  workflow_dispatch:
+  push:
+    branches: [android]
+permissions:
+  contents: read
+jobs:
+  library:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    env:
+      DEPOT_TOOLS_METRICS: 0
+    steps:
+      - name: Make room
+        # WebRTC's guide gives 16 GB for the checkout alone. These come with the runner and are not used here
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/share/swift /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+      - uses: actions/checkout@v4
+      - name: Get WebRTC
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq zsh
+          git clone -q --depth 1 https://chromium.googlesource.com/chromium/tools/depot_tools.git "$RUNNER_TEMP/depot_tools"
+          echo "$RUNNER_TEMP/depot_tools" >> "$GITHUB_PATH"
+          export PATH="$RUNNER_TEMP/depot_tools:$PATH"
+          mkdir "$RUNNER_TEMP/webrtc" && cd "$RUNNER_TEMP/webrtc"
+          base=$(sed -n 's/^base=//p' "$GITHUB_WORKSPACE/webrtc/build.sh")
+          cat > .gclient <<END
+          solutions = [{"name": "src", "url": "https://webrtc.googlesource.com/src.git@$base", "deps_file": "DEPS",
+                        "managed": False, "custom_deps": {}}]
+          target_os = ["android"]
+          END
+          gclient sync --no-history
+          src/build/install-build-deps.sh --android --no-prompt --no-chromeos-fonts
+          df -h /
+      - name: Build
+        run: |
+          zsh webrtc/build.sh "$RUNNER_TEMP/webrtc/src" android
+          df -h /
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sotto-android
+          path: vendor/android
+          if-no-files-found: error

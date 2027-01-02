@@ -1,16 +1,18 @@
 #!/bin/zsh
 # Builds WebRTC with the changes in patches/ and player/, and puts it in vendor/.
-# usage: webrtc/build.sh <webrtc checkout>/src [stock] [known] [player] [sotto] [ios]
+# usage: webrtc/build.sh <webrtc checkout>/src [stock] [known] [player] [sotto] [ios] [android]
 #   For the bench, on macOS. stock: WebRTC as it comes. known: plus lower values in its jitter buffer and Opus's
 #   low-delay mode. player: plus our own player. sotto: plus blocks of 2.5 ms.
-#   For apps. ios: the same as sotto, for iPhones and the simulator.
+#   For apps. ios: the same as sotto, for iPhones and the simulator. android: the same as player, for phones and for the
+#   emulator on Apple silicon. Its blocks stay 10 ms: the microphone of WebRTC's Java sound device gives nothing shorter.
+#   WebRTC builds for Android on Linux only.
 # Without a name it builds the four for the bench. How to get the checkout: webrtc/README.md
 set -e
 version=0.1.2
 here=${0:A:h}
 src=${1:A}; shift
 base=05e02da9d17f5844e84800fa524dd1eb57d7014c
-typeset -A count=(stock 1 known 3 player 4 sotto 5 ios 5)
+typeset -A count=(stock 1 known 3 player 4 sotto 5 ios 5 android 4)
 export DEPOT_TOOLS_METRICS=0
 for name; do [ -n "$count[$name]" ] || { echo "no such build: $name"; exit 1; }; done
 cd $src
@@ -33,6 +35,17 @@ for name; do
   git -c user.name=sotto -c user.email=sotto@localhost commit -qm "sotto: $name"
   mkdir -p sotto && cp $here/player/* sotto/
   to=$here/../vendor/$name
+  if [ $name = android ]; then
+    [ $OSTYPE = linux-gnu ] || { echo "WebRTC builds for Android on Linux only"; exit 1; }
+    rm -rf $to && mkdir -p $to out/android
+    # WebRTC's own script: it builds the library and puts it into an .aar, with LICENSE.md beside it
+    python3 tools_webrtc/android/build_aar.py --build-dir out/android --output $to/libwebrtc.aar --arch arm64-v8a \
+      --extra-gn-args symbol_level=0 rtc_libvpx_build_vp9=false treat_warnings_as_errors=false > out/android/build.log 2>&1 ||
+      { grep -E "error:|^FAILED" -A 6 out/android/build.log | head -60; tail -40 out/android/build.log; exit 1; }
+    unzip -l $to/libwebrtc.aar jni/arm64-v8a/libjingle_peerconnection_so.so classes.jar
+    echo "built vendor/android"
+    continue
+  fi
   if [ $name = ios ]; then
     # Xcode's linker: the one in the checkout cannot read the iPhone SDK of Xcode 27 ("unknown architecture", arm64e.x1)
     ios='target_os="ios" ios_enable_code_signing=false enable_stripping=false use_lld=false'
