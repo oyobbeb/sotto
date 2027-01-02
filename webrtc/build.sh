@@ -43,6 +43,9 @@ for name; do
       --extra-gn-args symbol_level=0 rtc_libvpx_build_vp9=false treat_warnings_as_errors=false > out/android/build.log 2>&1 ||
       { grep -E "error:|^FAILED" -A 6 out/android/build.log | head -60; tail -40 out/android/build.log; exit 1; }
     unzip -l $to/libwebrtc.aar jni/arm64-v8a/libjingle_peerconnection_so.so classes.jar
+    # A word of player.cc. Without patch 4 the library would have WebRTC's jitter buffer and not this
+    unzip -p $to/libwebrtc.aar jni/arm64-v8a/libjingle_peerconnection_so.so | grep -a -q late_cost ||
+      { echo "our player is not in the library"; exit 1; }
     echo "built vendor/android"
     continue
   fi
