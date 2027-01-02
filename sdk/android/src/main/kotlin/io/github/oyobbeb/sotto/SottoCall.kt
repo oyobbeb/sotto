@@ -94,7 +94,6 @@ class SottoCall(
     private var connection: PeerConnection? = null
     private var source: AudioSource? = null
     private var microphone: AudioTrack? = null
-    private var receiver: RtpReceiver? = null
 
     /** The same moment on two clocks, in ms. getStats uses the wall clock */
     private var began: Began? = null
@@ -301,13 +300,11 @@ class SottoCall(
         scope.cancel()
         signals.close()
         relayPing?.close()
-        receiver?.dispose()
         connection?.dispose()
         microphone?.dispose()
         source?.dispose()
         factory?.dispose()
         audioDevice?.release()
-        receiver = null
         connection = null
         microphone = null
         source = null
@@ -342,7 +339,6 @@ class SottoCall(
 
         override fun onAddTrack(receiver: RtpReceiver, mediaStreams: Array<MediaStream>) {
             silenceIfNeeded(receiver)
-            scope.launch { this@SottoCall.receiver = receiver }
             receiver.SetObserver {
                 reach(SottoConnect.Step.FirstPacket)
                 scope.launch {
