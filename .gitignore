@@ -3,3 +3,6 @@ out/
 bin/
 .DS_Store
 bench/signal/speech.*
+.gradle/
+build/
+local.properties

@@ -1,0 +1,8 @@
+[
+  {"from": "2f1c", "type": "hello"},
+  {"from": "9a0e", "to": "2f1c", "type": "hello"},
+  {"from": "2f1c", "to": "9a0e", "type": "offer", "sdp": "v=0\r\n"},
+  {"from": "9a0e", "to": "2f1c", "type": "answer", "sdp": "v=0\r\n"},
+  {"from": "9a0e", "to": "2f1c", "type": "candidate", "sdp": "candidate:1 1 udp 41885439 192.0.2.7 50000 typ relay", "mid": "0", "line": 0},
+  {"from": "2f1c", "to": "9a0e", "type": "bye"}
+]

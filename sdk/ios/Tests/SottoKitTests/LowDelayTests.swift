@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import WebRTC
 @testable import SottoKit
@@ -12,7 +13,7 @@ struct LowDelayTests {
         let constraints = RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
         let connection = try #require(factory.peerConnection(with: configuration, constraints: constraints, delegate: nil))
         defer { connection.close() }
-        connection.add(factory.audioTrack(withTrackId: "t"), streamIds: ["s"])
+        connection.add(factory.audioTrack(withTrackId: "microphone"), streamIds: ["sotto"])
         return try await connection.offer(for: constraints).sdp
     }
 
@@ -34,6 +35,15 @@ struct LowDelayTests {
         func untouched(_ lines: [String]) -> [String] { lines.filter { line in !touched.contains { line.hasPrefix($0) } } }
         #expect(untouched(lines) == untouched(before.components(separatedBy: "\r\n")))
         #expect(LowDelay.rewrite(LowDelay.rewrite(before)) == LowDelay.rewrite(before))
+    }
+
+    /// The Android kit tests its rewrite on sdk/wire/offer.sdp. Only the keys and ids of one call may differ from a new offer
+    @Test func stillMakesTheOfferThatTheAndroidKitIsTestedOn() async throws {
+        let ofOneCall = ["o=", "a=ice-ufrag:", "a=ice-pwd:", "a=fingerprint:", "a=ssrc:"]
+        func shared(_ sdp: String) -> [String] {
+            sdp.components(separatedBy: "\r\n").filter { line in !ofOneCall.contains { line.hasPrefix($0) } }
+        }
+        #expect(shared(try await offer()) == shared(try String(contentsOf: wire("offer.sdp"), encoding: .utf8)))
     }
 
     @Test func replacesAPtimeThatIsThere() {

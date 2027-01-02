@@ -40,6 +40,8 @@ cancelling. On iPhones the system does that job. [What each step costs](bench/re
 |---|---|
 | [`webrtc`](webrtc) | Five patches to WebRTC, a jitter buffer of our own, the call settings that go with them, and the script that builds it all for macOS and iPhones |
 | [`sdk/ios`](sdk/ios) | SottoKit, a Swift package that makes a call between two iPhones |
+| [`sdk/android`](sdk/android) | The same kit in Kotlin. Its parts are tested, but it has not made a call yet |
+| [`sdk/wire`](sdk/wire) | The signals that two phones send each other, and a real offer. Both kits read them in their tests |
 | [`bench`](bench) | Measures mouth to ear in real calls on one Mac, over an emulated network or a real TURN server. Holds all results |
 
 ## Measure it
