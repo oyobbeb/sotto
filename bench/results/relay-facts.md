@@ -47,7 +47,7 @@ The clock that stops at the first sound finds a tone behind known silence withou
 
 **One setting helps.** With `shouldPresumeWritableWhenFullyRelayed` the keys do not wait for the checks. That saves two trips:
 112 ms (106 to 161) in 10 calls here, and 360 instead of 441 ms on the line that is 40 ms longer. Next to connecting early
-it is worth little.
+it is worth little. `SottoKit` sets it.
 
 ## A call that is connected before
 

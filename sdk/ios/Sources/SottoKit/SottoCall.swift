@@ -175,6 +175,8 @@ public final class SottoCall: NSObject {
         let configuration = RTCConfiguration()
         configuration.sdpSemantics = .unifiedPlan
         configuration.iceTransportPolicy = .relay
+        // The keys do not wait for the checks, two trips less. See "One setting helps" in bench/results/relay-facts.md
+        configuration.shouldPresumeWritableWhenFullyRelayed = true
         configuration.iceServers = iceServers.map {
             RTCIceServer(urlStrings: $0.urls, username: $0.username, credential: $0.credential)
         }
